@@ -26,6 +26,7 @@ use Math::NIntegrate::Rule::Cartesian;
 use Math::NIntegrate::Rule::ClenshawCurtis;
 use Math::NIntegrate::Rule::DoubleExponential;
 use Math::NIntegrate::Rule::GaussKronrod;
+use Math::NIntegrate::Rule::LobattoKronrod;
 use Math::NIntegrate::Rule::MonteCarlo;
 use Math::NIntegrate::Rule::MultiDimensional;
 use Math::NIntegrate::Rule::NewtonCotes;
@@ -232,8 +233,7 @@ class Math::NIntegrate::Builder {
             }
 
             when $_<name> eq 'LobattoKronrodRule' {
-                die 'The Lobatto-Kronrod rule is not implemented yet.'
-                # Math::NIntegrate::Rule::LobattoKronrod.new(gauss-points => $_<gauss-points> // $_<points> // 5, :$working-precision);
+                Math::NIntegrate::Rule::LobattoKronrod.new(points => $_<lobatto-points> // $_<points> // 5, :$working-precision);
             }
 
             when $_<name> eq 'NewtonCotesRule' {
