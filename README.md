@@ -102,8 +102,8 @@ mindmap
       ✅ _General rule_
       **1D**  
         ✅ Clenshaw-Curtis
-        ✅ Gauss-Kronrod 
-        ⭕️ Lobatto-Kronrod rule
+        ✅ Gauss-Kronrod
+        ✅ Lobatto-Kronrod rule
         ✅ Newton-Cotes rule
         ✅ Trapezoidal rule
         ⭕️ Multi-panel rule
@@ -207,7 +207,7 @@ Adaptive Monte-Carlo integration:
 nintegrate( -> $x, $y, $z { $x + $y² + 1/$z⁻¹ }, <x 0 2>, <y 0 12>, <z 1 4>, method => 'adaptive-monte-carlo' );
 ```
 ```
-# 3669.992871340724
+# 3682.7683896574536
 ```
 
 Integration with functional boundaries 
@@ -331,6 +331,15 @@ The implementation status is tracked in the [Org-mode](https://orgmode.org) file
 
 ## References
 
+### Articles, blog posts
+
+[AA1] Anton Antonov, 
+["Three Big Advancements in Raku Numerics"](https://rakuforprediction.wordpress.com/2026/11/24/three-big-advancements-in-raku-numerics/),
+(2026),
+[RakuForPrediction at WordPress](https://rakuforprediction.wordpress.com).
+
+### Wolfram Language documentation
+
 [WRI1]
 Wolfram Research (1988), 
 [`NIntegrate`](https://reference.wolfram.com/language/ref/NIntegrate.html), 
@@ -343,6 +352,8 @@ Wolfram Research (2006),
 Wolfram Monograph,
 https://reference.wolfram.com/language/tutorial/NIntegrateOverview.html.
 
+### Repositories
+
 [AAr1] 
 Anton Antonov,
 [`NIntegrate` - The Missing Manual](https://github.com/antononcube/NIntegrateTheMissingManual-book),
@@ -353,4 +364,5 @@ Anton Antonov,
 Anton Antonov   
 Windermere, Florida, USA  
 2021-04-05   
-2026-09-28
+2026-09-28   
+2026-12-01
