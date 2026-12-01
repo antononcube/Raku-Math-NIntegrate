@@ -1,5 +1,8 @@
 Changes of the Raku package "Math::NIntegrate".
 
+0.0.13 2026-12-01
+    - Fix: correct iteration of axes in MultiDimensionalRule
+
 0.0.12 2026-11-01
     - Error/warning messages code refactoring
     - Implemented convergence monitoring for GlobalAdaptive and LocalAdaptive
