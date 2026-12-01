@@ -435,8 +435,7 @@ class Math::NIntegrate::Rule::MultiDimensional
       @generators>>.WHICH.join('|');
     }
 
-    #| Generate the distinct points in the fully symmetric orbit of a
-    #| non-negative generator.
+    #| Generate the distinct points in the fully symmetric orbit of a non-negative generator.
     method !distinct-permutations(@generators --> Array:D) {
         my @result;
 
