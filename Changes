@@ -2,6 +2,8 @@ Changes of the Raku package "Math::NIntegrate".
 
 0.0.13 2026-12-01
     - Fix: correct iteration of axes in MultiDimensionalRule
+    - Implemented LobattoKronrodRule
+        - Using Wolfram Language pre-computed rule data at precision 50 for points from 3 to 20
 
 0.0.12 2026-11-01
     - Error/warning messages code refactoring
