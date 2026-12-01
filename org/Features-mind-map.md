@@ -6,7 +6,7 @@ mindmap
       **1D**
         ✅ Clenshaw-Curtis
         ✅ Gauss-Kronrod
-        ⭕️ Lobatto-Kronrod rule
+        ✅ Lobatto-Kronrod rule
         ✅ Newton-Cotes rule
         ✅ Trapezoidal rule
         ⭕️ Multi-panel rule
