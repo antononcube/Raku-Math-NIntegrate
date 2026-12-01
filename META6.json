@@ -1,7 +1,7 @@
 {
     "name": "Math::NIntegrate",
     "description": "Raku package for numerical integration.",
-    "version": "0.0.12",
+    "version": "0.0.13",
     "raku": "6.d",
     "authors": [
         "Anton Antonov"
@@ -10,6 +10,7 @@
     "depends": [
         "Data::Transformers",
         "Hash::Merge:ver<2.0.0>:api<2>",
+        "JSON::Fast",
         "LeftistHeap",
         "Math::Polynomial::Chebyshev"
     ],
@@ -28,6 +29,7 @@
         "Math::NIntegrate::Rule::DoubleExponential": "lib/Math/NIntegrate/Rule/DoubleExponential.rakumod",
         "Math::NIntegrate::Rule::General": "lib/Math/NIntegrate/Rule/General.rakumod",
         "Math::NIntegrate::Rule::GaussKronrod": "lib/Math/NIntegrate/Rule/GaussKronrod.rakumod",
+        "Math::NIntegrate::Rule::LobattoKronrod": "lib/Math/NIntegrate/Rule/LobattoKronrod.rakumod",
         "Math::NIntegrate::Rule::MonteCarlo": "lib/Math/NIntegrate/Rule/MonteCarlo.rakumod",
         "Math::NIntegrate::Rule::MultiDimensional": "lib/Math/NIntegrate/Rule/MultiDimensional.rakumod",
         "Math::NIntegrate::Rule::NewtonCotes": "lib/Math/NIntegrate/Rule/NewtonCotes.rakumod",
@@ -55,6 +57,9 @@
         "Math::NIntegrate::VariableTransformer::Reverse": "lib/Math/NIntegrate/VariableTransformer/Reverse.rakumod",
         "Math::NIntegrate::Utilities": "lib/Math/NIntegrate/Utilities.rakumod"
     },
+    "resources": [
+        "lobatto-kronrod-rules.json"
+    ],
     "license": "Artistic-2.0",
     "tags": [
         "adaptive-numerical-integration",
