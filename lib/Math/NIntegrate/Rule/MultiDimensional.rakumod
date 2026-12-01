@@ -449,8 +449,7 @@ class Math::NIntegrate::Rule::MultiDimensional
 
         sub visit(@remaining, @prefix) {
             unless @remaining.elems {
-                my @nonzero-axes = ^@prefix.elems
-                        .grep({ @prefix[$_] != 0 });
+                my @nonzero-axes = ^@prefix.elems.grep({ @prefix[$_] != 0 });
 
                 # A zero coordinate has only one distinct sign.
                 for ^(1 +< @nonzero-axes.elems) -> $sign-mask {
