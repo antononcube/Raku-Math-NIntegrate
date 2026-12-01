@@ -23,7 +23,7 @@
 - [X] Convert goals to tolerances
 - [X] Process method option spec
   - See "Abstract Factory"
-** TODO Integration Rules [33%] [4/12]
+** TODO Integration Rules [42%] [5/12]
 *** DONE General rule 1D [100%] [2/2]
 - [X] Attributes: abscissas, weights, error-weights
 - [X] Integration
@@ -50,14 +50,14 @@
 - [C] Any precision
   - Not possible
 - [ ] Large precision with "extra-precision" spec
-- [ ] Compare with high precision results of Wolfram Language
+- [X] Compare with high precision results of Wolfram Language
 - [ ] Using resource large precision pre-computed results
   - For most popular Gauss-points, say, at precision 100
-*** TODO Lobatto-Kronrod rule
-- [ ] Abscissas & weights
-- [ ] Any precision
-  - Not possible
-- [ ] Large precision with "extra-precision" spec
+*** DONE Lobatto-Kronrod rule
+- [X] Abscissas & weights
+  - Using resource large precision Wolfram Language pre-computed results
+  - For points from 3 to 20 at precision 50
+- [X] Ingestion via "JSON::Fast";
 *** TODO Monte Carlo rule [25%] [1/4]
 - [X] Using a fine point generator
 - [-] Implement several low-discrepancy point generators
