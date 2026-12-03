@@ -31,6 +31,7 @@ use Math::NIntegrate::Rule::MonteCarlo;
 use Math::NIntegrate::Rule::MultiDimensional;
 use Math::NIntegrate::Rule::NewtonCotes;
 use Math::NIntegrate::Rule::Trapezoidal;
+use Math::NIntegrate::Rule::TrapezoidalSaturation;
 
 class Math::NIntegrate::Builder {
 
@@ -222,6 +223,11 @@ class Math::NIntegrate::Builder {
             when $_<name> eq 'TrapezoidalRule' {
                 my $romberg-quadrature = $method<romberg-quadrature> // $method<romberg> // True;
                 Math::NIntegrate::Rule::Trapezoidal.new(points => $_<points> // 10, :$romberg-quadrature, :$working-precision);
+            }
+
+            when $_<name> eq 'TrapezoidalRuleSaturation' {
+                my $romberg-quadrature = $method<romberg-quadrature> // $method<romberg> // True;
+                Math::NIntegrate::Rule::TrapezoidalSaturation.new(points => $_<points> // 10, :$romberg-quadrature, :$working-precision);
             }
 
             when $_<name> eq 'ClenshawCurtisRule' {
@@ -550,12 +556,12 @@ class Math::NIntegrate::Builder {
 
         # Trapezoidal strategy delegation and rule
         if $method<method><name> eq 'Trapezoidal' {
-            if %bounds<min>>>.abs.any ~~ Inf || %bounds<max>>>.abs.any ~~ Inf {
+            if %bounds<min>.elems > 1 || %bounds<min>>>.abs.any ~~ Inf || %bounds<max>>>.abs.any ~~ Inf {
                 # For infinite or semi-infinite ranges Trapezoidal becomes DoubleExponential
                 $method<method><name> = 'DoubleExponential'
             } else {
                 # Trapezoidal strategy must have TrapezoidalRule as a rule
-                $rule-spec = %(name => 'TrapezoidalRule', type => 'rule')
+                $rule-spec = %(name => 'TrapezoidalRuleSaturation', type => 'rule')
             }
         }
 
