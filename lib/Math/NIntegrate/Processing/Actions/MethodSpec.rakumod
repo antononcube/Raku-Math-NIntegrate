@@ -142,8 +142,15 @@ class Math::NIntegrate::Processing::Actions::MethodSpec {
         make self!merge-options(%spec, $/);
     }
 
+    method multipanel-rule-spec($/) {
+        my %spec = name => self!canonical-name($<multipanel-rule>.Str), type => 'rule';
+        make self!merge-options(%spec, $/);
+    }
+
     method rule-spec($/) {
-        make $<cartesian-rule-spec> ?? $<cartesian-rule-spec>.made !! $<rule-component-spec>.made;
+        make do if $<cartesian-rule-spec> { $<cartesian-rule-spec>.made }
+        elsif $<multipanel-rule-spec> { $<multipanel-rule-spec>.made }
+        else { $<rule-component-spec>.made}
     }
 
     method method-rule-spec($/) {

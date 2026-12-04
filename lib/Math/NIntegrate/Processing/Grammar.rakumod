@@ -121,7 +121,7 @@ grammar Math::NIntegrate::Processing::Grammar {
     }
 
     token numeric-option-symbol {
-        <bisection-dithering> | <generators> | <max-recursion> | <max-points> | <min-recursion> | <points>  | <random-seed> | <singularity-depth>
+        <bisection-dithering> | <generators> | <max-recursion> | <max-points> | <min-recursion> | <number-of-panels> | <points>  | <random-seed> | <singularity-depth>
     }
 
     regex numeric-option-spec {
@@ -198,8 +198,16 @@ grammar Math::NIntegrate::Processing::Grammar {
         || <.lb> [ <cartesian-rule> | '"' ~ '"' <cartesian-rule> ] [ <.sep> [ <cartesian-rule-method> | <numeric-option-spec> ]* % <.sep> ]? <.rb>
     }
 
+    # Very similar / same as <cartesian-rule-spec>
+    rule multipanel-rule-spec {
+        || <multipanel-rule>
+        || '"' ~ '"' <multipanel-rule>
+        || <.lb> [ <multipanel-rule> | '"' ~ '"' <multipanel-rule> ] [ <.sep> [ <cartesian-rule-method> | <numeric-option-spec> ]* % <.sep> ]? <.rb>
+    }
+
     rule rule-spec {
         || <cartesian-rule-spec>
+        || <multipanel-rule-spec>
         || <rule-component-spec>
     }
 
@@ -244,6 +252,7 @@ grammar Math::NIntegrate::Processing::Grammar {
     token max-recursion {:i MaxRecursion | max <[\-_]> recursion }
     token method {:i method }
     token min-recursion {:i MinRecursion | min <[\-_]> recursion }
+    token number-of-panels {:i NumberOfPanels | number <[\-_]> of <[\-_]> panels }
     token partitioning {:i partitioning }
     token points {:i points }
     token point-generator {:i PointGenerator | point <[\-_]> generator  }
