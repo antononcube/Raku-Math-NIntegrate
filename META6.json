@@ -32,6 +32,7 @@
         "Math::NIntegrate::Rule::LobattoKronrod": "lib/Math/NIntegrate/Rule/LobattoKronrod.rakumod",
         "Math::NIntegrate::Rule::MonteCarlo": "lib/Math/NIntegrate/Rule/MonteCarlo.rakumod",
         "Math::NIntegrate::Rule::MultiDimensional": "lib/Math/NIntegrate/Rule/MultiDimensional.rakumod",
+        "Math::NIntegrate::Rule::MultiPanel": "lib/Math/NIntegrate/Rule/MultiPanel.rakumod",
         "Math::NIntegrate::Rule::NewtonCotes": "lib/Math/NIntegrate/Rule/NewtonCotes.rakumod",
         "Math::NIntegrate::Rule::Trapezoidal": "lib/Math/NIntegrate/Rule/Trapezoidal.rakumod",
         "Math::NIntegrate::Rule::TrapezoidalSaturation": "lib/Math/NIntegrate/Rule/TrapezoidalSaturation.rakumod",
