@@ -271,7 +271,7 @@ class Math::NIntegrate::Builder {
                 Math::NIntegrate::Rule::Cartesian.new(:@components, :$dimension);
             }
 
-            when $_<name> eq 'MultipanelRule' {
+            when $_<name> eq 'MultiPanelRule' {
                 my $number-of-panels = $method<number-of-panels> // $method<panels> // $method<n> // WhateverCode;
                 my @components = do given $_<method> {
                     when Associative {
