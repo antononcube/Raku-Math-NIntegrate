@@ -106,7 +106,7 @@ mindmap
         ✅ Lobatto-Kronrod rule
         ✅ Newton-Cotes rule
         ✅ Trapezoidal rule
-        ⭕️ Multi-panel rule
+        ✅ Multi-panel rule
       **nD**  
         ✅ Cartesian rule
         ✅ MultiDimensional rule
@@ -207,7 +207,7 @@ Adaptive Monte-Carlo integration:
 nintegrate( -> $x, $y, $z { $x + $y² + 1/$z }, <x 0 2>, <y 0 12>, <z 1 4>, method => 'adaptive-monte-carlo' );
 ```
 ```
-# 3483.018263593786
+# 3533.0880898267324
 ```
 
 Integration with functional boundaries 

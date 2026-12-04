@@ -106,7 +106,7 @@ mindmap
         ✅ Lobatto-Kronrod rule
         ✅ Newton-Cotes rule
         ✅ Trapezoidal rule
-        ⭕️ Multi-panel rule
+        ✅ Multi-panel rule
       **nD**  
         ✅ Cartesian rule
         ✅ MultiDimensional rule
