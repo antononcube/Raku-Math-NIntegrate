@@ -21,7 +21,7 @@ mindmap
     Integration Strategies
       ✅ Global Adaptive
       ✅ Local Adaptive
-      ⭕️ Trapezoidal
+      ✅ Trapezoidal
       ✅ Double Exponential
       ✅ Monte Carlo
       ✅ Quasi Monte Carlo
