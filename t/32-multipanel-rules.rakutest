@@ -1,0 +1,57 @@
+use v6.d;
+use Test;
+
+use Math::NIntegrate;
+use Math::NIntegrate::Rule::MultiPanel;
+use Math::NIntegrate::Rule::ClenshawCurtis;
+use Math::NIntegrate::Rule::GaussKronrod;
+use Math::NIntegrate::Rule::Trapezoidal;
+
+## 1
+subtest {
+    isa-ok
+            Math::NIntegrate::Rule::MultiPanel.new(components => [], :3number-of-panels),
+            Math::NIntegrate::Rule::MultiPanel:D,
+            'creation with empty array and positive integer for number-of-panels is ok';
+
+    dies-ok
+            { Math::NIntegrate::Rule::MultiPanel.new(components => [], :0number-of-panels) },
+            'creation with 0 number-of-panels dies';
+
+    my @components = Math::NIntegrate::Rule::ClenshawCurtis.new(5), Math::NIntegrate::Rule::Trapezoidal.new(3);
+
+    isa-ok
+            Math::NIntegrate::Rule::MultiPanel.new(:@components, :3number-of-panels),
+            Math::NIntegrate::Rule::MultiPanel:D,
+            'creation with 2 components and number-of-panels 3 is ok';
+
+    ok
+            {Math::NIntegrate::Rule::MultiPanel.new(:@components, :1number-of-panels)},
+            'creation with 2 components and number-of-panels 1 is ok';
+
+    dies-ok
+            {Math::NIntegrate::Rule::MultiPanel.new(:@components, number-of-panels => Whatever)},
+            'creation with 2 components and number-of-panels Whatever dies';
+
+}, 'creations';
+
+## 2
+subtest {
+    my @components = Math::NIntegrate::Rule::GaussKronrod.new(5);
+    my $rule = Math::NIntegrate::Rule::MultiPanel.new(:@components, :2number-of-panels);
+
+    # The undefined integral of &f is (x^3)/3.
+    # The exact value in [0, 1] is 1/3.
+    my &f = {$^a ** 2};
+
+    $rule.make-rule-data();
+    #say 'integral estimate : ', ($rule.abscissas.map({ &f(|$_) }) <<*>> $rule.weights).sum;
+    #say '   error estimate : ', ($rule.abscissas.map({ &f(|$_) }) <<*>> $rule.error-weights).sum;
+
+    is abs(($rule.abscissas.map({ &f(|$_) }) <<*>> $rule.weights).sum - 1/3) < 10e-9, True, 'integral estimate';
+
+    is ($rule.abscissas.map({ &f(|$_) }) <<*>> $rule.error-weights).sum.abs < 10e-5, True, 'error estimate';
+
+}, 'integral estimates';
+
+done-testing;
