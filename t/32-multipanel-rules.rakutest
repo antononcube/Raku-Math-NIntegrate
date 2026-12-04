@@ -54,4 +54,23 @@ subtest {
 
 }, 'integral estimates';
 
+## 3
+subtest {
+    ok
+            nintegrate({ $^x }, <x 2 10>, method => ('multipanel-rule', :2number-of-panels) ),
+            "call with method => ('multipanel-rule', :2number-of-panels) is ok";
+
+    is-approx
+            {nintegrate({ $^x ** 2 + 3 * $x }, <x 2 10>, method => ('multipanel-rule', :2n) )},
+            1424/3,
+            "expected result with method => ('multipanel-rule', :2n)";
+
+    is-approx
+            nintegrate({ $^x ** 2 + 3 * $x }, <x 2 10>, method => ('multipanel-rule', method => 'trapezoidal-rule', :2number-of-panels) ),
+            1424/3,
+            "expected result with method => ('multipanel-rule', method => 'trapezoidal-rule', :2number-of-panels)";
+
+
+}, 'top-level use';
+
 done-testing;
