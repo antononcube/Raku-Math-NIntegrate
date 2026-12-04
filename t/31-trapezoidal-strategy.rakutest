@@ -18,7 +18,7 @@ subtest {
                         precision-goal => 3),
                 0.2346363469, # BesselJ[1, 8]
                 rel-tol => 1e-2,
-                'sqrt(x) over [0, 1] gives expected result';
+                'cos($^x - 8 * sin($^x)) / pi over [0, pi] gives expected result, BesselJ[1, 8]';
 
 }, 'Trapezoidal finite 1D integrals';
 
