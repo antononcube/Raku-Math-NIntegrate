@@ -56,6 +56,21 @@ subtest {
 
 ## 3
 subtest {
+
+    my $number-of-panels = 2;
+    my $obj = Math::NIntegrate::Rule::Trapezoidal.new(points => 2, :!romberg-quadrature);
+    my $objPanel = Math::NIntegrate::Rule::MultiPanel.new(components => [$obj,], :$number-of-panels);
+    $objPanel.make-rule-data();
+
+    is $objPanel.abscissas.elems, $number-of-panels * ($obj.abscissas.elems - 1) + 1, 'expected number of abscissas';
+    is-deeply $objPanel.abscissas, [0e0, 0.25e0, 0.5e0, 0.75e0, 1e0], 'abscissas';
+    is-deeply $objPanel.weights, [0.125e0, 0.25e0, 0.25e0, 0.25e0, 0.125e0], 'weights';
+    is-deeply $objPanel.error-weights, [-0.125e0, 0.25e0, -0.25e0, 0.25e0, -0.125e0], 'error-weights';
+
+}, 'expected closed rules properties';
+
+## 4
+subtest {
     ok
             nintegrate({ $^x }, <x 2 10>, method => ('multipanel-rule', :2number-of-panels) ),
             "call with method => ('multipanel-rule', :2number-of-panels) is ok";
