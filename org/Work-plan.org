@@ -76,9 +76,11 @@
 - [ ] Special 2D rule D132RE
 - [ ] Special 3D rule D113RE
 - [ ] En bloc Affine transform application
-*** TODO MultiPanel rule [66%] [2/3]
+*** TODO MultiPanel rule [75%] [3/4]
 - [X] Copy and modify Cartesian rule class
 - [X] Implement the abscissas and weights calculation
+- [X] Program the necessary grammar tokens
+- [X] Implement interpretation of ~<multipanel-rule-spec>~
 - [ ] Refactor the Composite design pattern parts
 *** DONE Newton-Cotes rule [33%] [1/3]
 - [X] Abscissas & weights
@@ -87,14 +89,14 @@
 - [X] Abscissas & weights
 - [X] Any precision
 - [X] Romberg integration
-*** TODO Trapezoidal rule by saturation [100%] [6/6]
+*** TODO Trapezoidal rule by saturation [83%] [5/6]
 - Used in the Trapezoidal strategy
 - [X] 1D integration by saturation
 - [X] Having its own method ~integrate-full~
 - [X] nD integration without saturation
   - Using Cartesian rule and Trapezoidal rule to calculate the
     abscissas and weights
-- [X] nD integration with /memoization/
+- [ ] nD integration with /memoization/
 - [X] Test 1D and nD with ad hoc integration
 - [X] Test with ~nintegrate~
 *** TODO Quasi Monte Carlo rule
