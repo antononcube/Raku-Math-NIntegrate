@@ -129,7 +129,7 @@
   - It is just a swap of range/boundary values.
   - It is tested when multi-dimensional integrals with functional ranges.
     - Without singularity handling (like, IMT).
-** TODO Integration Strategies [30%] [3/10]
+** TODO Integration Strategies [60%] [6/10]
 *** TODO Global Adaptive [83%] [5/6]
 - [X] Initial regions by min-recursion
   - With Leftist Heap
@@ -163,14 +163,14 @@
   - MonteCarlo and QuasiMonteCarlo
   - DoubleExponential
   - Trapezoidal
-*** TODO Trapezoidal [%0] [0/2]
+*** DONE Trapezoidal [%0] [2/2]
 - Trapezoidal strategy becomes DoubleExponential for infinite and semi-infinite integrals.
-- [ ] 1D integration
+- [X] 1D integration
   - This can be a "simple" delegation to DoubleExponential using:
-   - TrapezoidalRule instead of DoubleExponentialRule
-   - The standard Composite (with Affine) transform
-- [ ] nD integration
-  - This Cartesian product of Trapezoidal rules is used.
+    - TrapezoidalRule instead of DoubleExponentialRule
+    - The standard Composite (with Affine) transform
+- [X] nD integration
+  - For this Cartesian product of Trapezoidal rules is used.
 *** DONE Double Exponential [%100] [2/2]
 - [X] 1D integration
   - Because the 1D DoubleExponentialRule is/was implemented first
@@ -194,7 +194,7 @@
 - [X] Simple adaptive algorithm
 - [X] Passing and processing options
 - [X] Treating bisection dithering
-*** TODO Adaptive Quasi Monte Carlo [100%] [2/2]
+*** DONE Adaptive Quasi Monte Carlo [100%] [2/2]
 - [X] Inherits from AdaptiveMonteCarlo
 - [X] Creation from Builder
 - The facilitation of QuasiMonteCarlo should apply
