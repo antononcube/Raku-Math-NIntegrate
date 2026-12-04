@@ -3,6 +3,7 @@ Changes of the Raku package "Math::NIntegrate".
 0.0.14 2026-12-04
     - Implemented Trapezoidal strategy (using "saturation" with sampling points)
     - Implemented MultipanelRule -- a composite 1D rule
+    - Refactoring: CartesianRule and MultipanelRule both use Compositish role
 
 0.0.13 2026-12-01
     - Fix: correct iteration of axes in MultiDimensionalRule
