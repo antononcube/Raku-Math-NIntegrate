@@ -118,7 +118,7 @@ mindmap
     Integration Strategies
       ✅ Global Adaptive
       ✅ Local Adaptive
-      ⭕️ Trapezoidal
+      ✅ Trapezoidal
       ✅ Double Exponential
       ✅ Monte Carlo
       ✅ Quasi Monte Carlo
@@ -204,10 +204,10 @@ nintegrate( -> $x, $y { $x + $y² }, <x 0 2>, <y 0 12>);
 Adaptive Monte-Carlo integration:
 
 ```raku
-nintegrate( -> $x, $y, $z { $x + $y² + 1/$z⁻¹ }, <x 0 2>, <y 0 12>, <z 1 4>, method => 'adaptive-monte-carlo' );
+nintegrate( -> $x, $y, $z { $x + $y² + 1/$z }, <x 0 2>, <y 0 12>, <z 1 4>, method => 'adaptive-monte-carlo' );
 ```
 ```
-# 3682.7683896574536
+# 3483.018263593786
 ```
 
 Integration with functional boundaries 
