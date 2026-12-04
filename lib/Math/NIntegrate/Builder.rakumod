@@ -556,7 +556,7 @@ class Math::NIntegrate::Builder {
 
         # Trapezoidal strategy delegation and rule
         if $method<method><name> eq 'Trapezoidal' {
-            if %bounds<min>.elems > 1 || %bounds<min>>>.abs.any ~~ Inf || %bounds<max>>>.abs.any ~~ Inf {
+            if %bounds<min>>>.abs.any ~~ Inf || %bounds<max>>>.abs.any ~~ Inf {
                 # For infinite or semi-infinite ranges Trapezoidal becomes DoubleExponential
                 $method<method><name> = 'DoubleExponential'
             } else {
