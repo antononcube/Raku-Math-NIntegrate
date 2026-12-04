@@ -110,4 +110,18 @@ class Math::NIntegrate::Rule::MultiPanel
 
         return self
     }
+
+    #======================================================
+    # Integration
+    #======================================================
+
+    # This method just computes the rule data if it is not already computed and delegates to ::General
+    method integrate($region) {
+
+        self.make-rule-data();
+
+        self.Math::NIntegrate::Rule::General::integrate($region);
+
+        return self;
+    }
 }
