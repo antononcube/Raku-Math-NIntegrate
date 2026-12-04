@@ -35,6 +35,7 @@ subtest {
 
 }, 'creations';
 
+
 ## 2
 subtest {
     my @components = Math::NIntegrate::Rule::GaussKronrod.new(5);
@@ -54,6 +55,7 @@ subtest {
 
 }, 'integral estimates';
 
+
 ## 3
 subtest {
 
@@ -67,7 +69,15 @@ subtest {
     is-deeply $objPanel.weights, [0.125e0, 0.25e0, 0.25e0, 0.25e0, 0.125e0], 'weights';
     is-deeply $objPanel.error-weights, [-0.125e0, 0.25e0, -0.25e0, 0.25e0, -0.125e0], 'error-weights';
 
+    # Larger number of points
+    $number-of-panels = 5;
+    $obj = Math::NIntegrate::Rule::Trapezoidal.new(points => 4, :!romberg-quadrature);
+    $objPanel = Math::NIntegrate::Rule::MultiPanel.new(components => [$obj,], :$number-of-panels);
+    $objPanel.make-rule-data();
+    is $objPanel.abscissas.elems, $number-of-panels * ($obj.abscissas.elems - 1) + 1, 'expected number of abscissas 2';
+
 }, 'expected closed rules properties';
+
 
 ## 4
 subtest {
