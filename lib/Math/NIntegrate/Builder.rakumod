@@ -29,6 +29,7 @@ use Math::NIntegrate::Rule::GaussKronrod;
 use Math::NIntegrate::Rule::LobattoKronrod;
 use Math::NIntegrate::Rule::MonteCarlo;
 use Math::NIntegrate::Rule::MultiDimensional;
+use Math::NIntegrate::Rule::MultiPanel;
 use Math::NIntegrate::Rule::NewtonCotes;
 use Math::NIntegrate::Rule::Trapezoidal;
 use Math::NIntegrate::Rule::TrapezoidalSaturation;
@@ -247,7 +248,7 @@ class Math::NIntegrate::Builder {
             }
 
             when $_<name> eq 'MonteCarloRule' {
-                my $point-generator =  $method<point-generator> // WhateverCode;
+                my $point-generator = $method<point-generator> // WhateverCode;
                 Math::NIntegrate::Rule::MonteCarlo.new(points => $_<points> // 100, :$point-generator, :$dimension, :$working-precision);
             }
 
@@ -268,6 +269,22 @@ class Math::NIntegrate::Builder {
                     }
                 }
                 Math::NIntegrate::Rule::Cartesian.new(:@components, :$dimension);
+            }
+
+            when $_<name> eq 'MultipanelRule' {
+                my $number-of-panels = $method<number-of-panels> // $method<panels> // $method<n> // WhateverCode;
+                my @components = do given $_<method> {
+                    when Associative {
+                        self.make-rule(:1dimension, method => $_, :$working-precision)
+                    }
+                    when Positional {
+                        $_.map({ self.make-rule(:1dimension, method => $_, :$working-precision) })
+                    }
+                    default {
+                        self.make-rule(:1dimension, method => %default-spec, :$working-precision)
+                    }
+                }
+                Math::NIntegrate::Rule::MultiPanel.new(:@components, :$number-of-panels);
             }
 
             # There should be more elegant check here
