@@ -2,6 +2,8 @@ use v6.d;
 
 use Math::NIntegrate::Utilities;
 use Math::NIntegrate::Rule::General;
+use Math::NIntegrate::Rule::Trapezoidal;
+use Math::NIntegrate::Rule::Cartesian;
 
 # Should it inherit ::Rule::General or ::Rule::Trapezoidal ?
 
@@ -24,7 +26,7 @@ class Math::NIntegrate::Rule::TrapezoidalSaturation
 
     # It is assumed that $region has finite boundaries if ::TrapezoidalMD is invoked via &nintegrate (and ::Builder).
     # But if the TrapezoidalMD object is created ad hoc, then finite ranges verification has to be done.
-    multi method trap-step($region, UInt:D $n) {
+    method trap-step($region, UInt:D $n) {
         my %bounds = max => (1 xx $region.dimension).Array, min => (0 xx $region.dimension).Array;
         my @h = |((%bounds<max> <<->> %bounds<min>) <</>> ($n - 1));
         my @absc;
@@ -43,29 +45,42 @@ class Math::NIntegrate::Rule::TrapezoidalSaturation
         @weights = $region.dimension > 1 ?? cross(|@weights>>.Array).map({ [*] |$_ }) !! |@weights.head;
 
         my $est = (^@absc.elems).map({ $region.eval-integrand(@absc[$_]) * @weights[$_] }).sum;
+
         return ($est, $est.abs, $n)
     }
 
-    multi method trap-step($region, Numeric:D $old-estimate, Numeric:D $old-error, UInt:D $old-n) {
+    method trap-step1D($region, Numeric:D $old-estimate, Numeric:D $old-error, UInt:D $old-n) {
         my $n = 2 * $old-n - 1;
-        my %bounds = max => (1 xx $region.dimension).Array, min => (0 xx $region.dimension).Array;
-        my @h = |((%bounds<max> <<->> %bounds<min>) <</>> ($n - 1));
+        my $h = 1 / ($n - 1);
 
-        my @absc;
-        for ^$region.dimension -> $i {
-            my @localAbsc = %bounds<min>[$i] + @h[$i], %bounds<min>[$i] + 3 * @h[$i] ... %bounds<max>[$i] - @h[$i];
-            @absc[$i] = @localAbsc;
-        }
+        my @absc = $h, 3 * $h ... 1 - $h;
 
-        @absc = $region.dimension > 1 ?? |cross(|@absc>>.Array) !! |@absc.head.map({ [$_,] });
-        my $w = [*] |@h;
-        my $est = @absc.map({ $region.eval-integrand($_) }).sum * $w + $old-estimate / (2 ** $region.dimension);
+        @absc = |@absc.map({ [$_,] });
+        my $est = @absc.map({ $region.eval-integrand($_) }).sum * $h + $old-estimate / 2;
 
         if $!romberg-quadrature {
             $est = (4 * $est - $old-estimate) / 3
         }
 
         return ($est, abs($est - $old-estimate), $n)
+    }
+
+    method trap-stepMD($region, Numeric:D $old-estimate, Numeric:D $old-error, UInt:D $old-n) {
+        my $n = 2 * $old-n - 1;
+
+        my @components = Math::NIntegrate::Rule::Trapezoidal.new($old-n, :$!romberg-quadrature, working-precision => self.working-precision );
+        my $rule = Math::NIntegrate::Rule::Cartesian.new(:@components, dimension => $region.dimension);
+
+        $rule.make-rule-data();
+        my @values = |$rule.abscissas.map({ $region.eval-integrand($_) });
+        my $est = (@values <<*>> $rule.weights).sum;
+
+        # Not using the "built-in" rule estimate
+        #my $err = (@values <<*>> $rule.error-weights.head).sum.abs;
+
+        my $err = abs($est - $old-estimate);
+
+        return ($est, $err, $n)
     }
 
     method integrate($region) {
@@ -79,9 +94,13 @@ class Math::NIntegrate::Rule::TrapezoidalSaturation
         self.last-values = [];
 
         my @new = do if $n == 0 {
-            self.trap-step($region, $!points);
+            $region.dimension == 1
+                    ?? self.trap-step($region, $!points)
+                    !! self.trap-stepMD($region, 0, 0, $!points);
         } else {
-            self.trap-step($region, $estimate, $error, $n);
+            $region.dimension == 1
+                    ?? self.trap-step1D($region, $estimate, $error, $n)
+                    !! self.trap-stepMD($region, $estimate, $error, $n);
         }
 
         $region.reuse-values = %(estimate => @new[0], error => @new[1], n => @new[2]);
@@ -100,13 +119,19 @@ class Math::NIntegrate::Rule::TrapezoidalSaturation
     method integrate-full($region, Numeric:D :$tolerance = 10e-10, UInt:D :$max-recursion = 7, Bool:D :p(:$pairs) = True) {
 
         my $n = $!points;
-        my @res = self.trap-step($region, $n);
+        my @res =
+                $region.dimension == 1
+                ?? self.trap-step($region, $!points)
+                !! self.trap-stepMD($region, 0, 0, $!points);
+
         my $estimate = @res[0];
         my $error = @res[1];
         my $k = 0;
 
         loop {
-            @res = self.trap-step($region, $estimate, $error, $n);
+            @res = $region.dimension == 1
+                    ?? self.trap-step1D($region, $estimate, $error, $n)
+                    !! self.trap-stepMD($region, $estimate, $error, $n);
             $k++;
 
             $estimate = @res[0];
