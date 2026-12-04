@@ -3,7 +3,7 @@ use v6.d;
 use Math::NIntegrate::Rule;
 use Math::NIntegrate::Rule::General;
 
-role Math::NIntegrate::Rule::Composite {
+role Math::NIntegrate::Rule::Compositish {
 
     has @.components;
 

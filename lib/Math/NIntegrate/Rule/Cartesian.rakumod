@@ -1,11 +1,11 @@
 use v6.d;
 
 use Math::NIntegrate::Rule::General;
-use Math::NIntegrate::Rule::Composite;
+use Math::NIntegrate::Rule::Compositish;
 
 # Composite design pattern application over 1D integration rules.
 class Math::NIntegrate::Rule::Cartesian
-        does Math::NIntegrate::Rule::Composite
+        does Math::NIntegrate::Rule::Compositish
         is Math::NIntegrate::Rule::General {
 
     # I do not see why the dimension can be Whatever,

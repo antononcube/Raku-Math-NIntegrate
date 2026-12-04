@@ -1,14 +1,14 @@
 use v6.d;
 
 use Math::NIntegrate::Rule::General;
-use Math::NIntegrate::Rule::Composite;
+use Math::NIntegrate::Rule::Compositish;
 use Math::NIntegrate::Utilities;
 use Data::Transformers;
 
 # Composite design pattern application over 1D integration rules.
 # Similar to Math::NIntegrate::Rule::Composite.
 class Math::NIntegrate::Rule::MultiPanel 
-        does Math::NIntegrate::Rule::Composite
+        does Math::NIntegrate::Rule::Compositish
         is Math::NIntegrate::Rule::General {
     
     has UInt:D $.number-of-panels is required;
