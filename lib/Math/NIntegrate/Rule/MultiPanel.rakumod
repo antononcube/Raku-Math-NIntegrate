@@ -1,6 +1,7 @@
 use v6.d;
 
 use Math::NIntegrate::Rule::General;
+use Math::NIntegrate::Utilities;
 use Data::Transformers;
 
 # Composite design pattern application over 1D integration rules.
@@ -104,9 +105,32 @@ class Math::NIntegrate::Rule::MultiPanel
 
         my @ranges = ((0 .. $!number-of-panels) <</>> $!number-of-panels).rotor(2 => -1);
         self.abscissas = @!components.kv.map( -> $i, $c { rescale($c.abscissas, [0, 1], @ranges[$i]) }).flat;
-
-        self.weights = @!components.map(*.weights).flat <<*>> (1 / $!number-of-panels);
-        self.error-weights = @!components.map(*.error-weights).flat <<*>> (1 / $!number-of-panels);
+        my $full-count = self.abscissas.elems;
+        self.abscissas .= squish(with => {is-zero($^x - $^y)});
+                ;
+        if self.abscissas.elems < $full-count {
+            my @absc = @!components.map(*.abscissas);
+            my @weights = @!components.map(*.weights);
+            my @err-weights = @!components.map(*.error-weights);
+            my @res-weights = |@weights.head;
+            my @res-err-weights = |@err-weights.head;
+            for 1 ..^ @absc.elems -> $i {
+                if @absc[$i-1].tail == 1 && @absc[$i].head == 0 {
+                    @res-weights[*-1] += @weights[$i].head;
+                    @res-weights.append(|@weights[$i].tail(*-1));
+                    @res-err-weights[*-1] += @err-weights[$i].head;
+                    @res-err-weights.append(|@err-weights[$i].tail(*-1));
+                } else {
+                    @res-weights.append(|@weights[$i]);
+                    @res-err-weights.append(|@err-weights[$i])
+                }
+            }
+            self.weights = @res-weights <</>> @absc.elems;
+            self.error-weights = @res-err-weights <</>> @absc.elems;
+        } else {
+            self.weights = @!components.map(*.weights).flat <<*>> (1 / $!number-of-panels);
+            self.error-weights = @!components.map(*.error-weights).flat <<*>> (1 / $!number-of-panels);
+        }
 
         return self
     }
