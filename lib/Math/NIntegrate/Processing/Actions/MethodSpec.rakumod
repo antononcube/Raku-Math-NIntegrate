@@ -28,7 +28,7 @@ class Math::NIntegrate::Processing::Actions::MethodSpec {
                 trapezoidalrule => 'TrapezoidalRule', newtoncotesrule => 'NewtonCotesRule',
                 gausskronrodrule => 'GaussKronrodRule', lobattokronrodrule => 'LobattoKronrodRule',
                 clenshawcurtisrule => 'ClenshawCurtisRule', montecarlorule => 'MonteCarloRule', cartesianrule => 'CartesianRule',
-                multidimensionalrule => 'MultiDimensionalRule',
+                multidimensionalrule => 'MultiDimensionalRule', multipanelrule => 'MultiPanelRule',
                 maxpoints => 'max-points', maxrecursion => 'max-recursion', minrecursion => 'min-recursion',
                 singularitydepth => 'singularity-depth', singularityhandler => 'singularity-handler',
                 romberg => 'romberg-quadrature', rombergquadrature => 'romberg-quadrature', pointgenerator => 'point-generator',

@@ -110,7 +110,7 @@ grammar Math::NIntegrate::Processing::Grammar {
         | <gauss-kronrod-rule> | <lobatto-kronrod-rule>
         | <clenshaw-curtis-rule> | <monte-carlo-rule>
         | <multidimensional-rule> | <double-exponential-rule>
-        | <cartesian-rule>
+        | <cartesian-rule> | <multipanel-rule>
         | <whatever>
     }
 
@@ -280,6 +280,7 @@ grammar Math::NIntegrate::Processing::Grammar {
     token lobatto-kronrod-rule { LobattoKronrodRule | lobatto <[_\-]> kronrod <[_\-]> rule }
     token monte-carlo-rule { MonteCarloRule | monte <[_\-]> carlo <[_\-]> rule }
     token multidimensional-rule { Multi [d|D] imensionalRule | multidimensional <[_\-]> rule }
+    token multipanel-rule { Multi [p|P] anelRule | multipanel <[_\-]> rule }
     token newton-cotes-rule { NewtonCotesRule | newton <[_\-]> cotes <[_\-]> rule }
     token trapezoidal-rule { TrapezoidalRule | trapezoidal <[_\-]> rule }
 
