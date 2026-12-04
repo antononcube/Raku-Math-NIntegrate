@@ -1,0 +1,84 @@
+use Test;
+
+use Math::NIntegrate::Region;
+use Math::NIntegrate::Builder;
+use Math::NIntegrate::Rule::TrapezoidalSaturation;
+use Math::NIntegrate::VariableTransformer::Composite;
+
+
+# 1
+subtest {
+        # Range
+        my ($a, $b) = 2, 7;
+
+        # Integrand
+        sub f($x) { $x ** 2 }
+        my $numerical-function = Math::NIntegrate::NumericalFunction.new(&f, working-precision => Num);
+
+        # Exact
+        my $exact = 335/3;
+
+        # Integration rule
+        my $rule = Math::NIntegrate::Rule::TrapezoidalSaturation.new(:10points);
+
+        # Region
+        my $region = Math::NIntegrate::Region.new(min => [$a,], max => [$b, ], dimension => 1, :$numerical-function, :$rule);
+
+        # Create and attach empty Composite for the Affine transform
+        my %args =
+                region => $region,
+                min-original-bounds => $region.min.head,
+                max-original-bounds => $region.max.head,
+                min-transform-bounds => $region.min.head,
+                max-transform-bounds => $region.max.head,
+                working-precision => Num
+                ;
+
+        my $vt = Math::NIntegrate::VariableTransformer::Composite.new(|%args);
+
+        $region.variable-transformer = $vt;
+
+        # Integrate with TrapezoidalSaturation rule's built-in mini strategy
+        my $res = $rule.integrate-full($region, tolerance => 1e-7, :20max-recursion);
+
+        # Check
+        is-approx $res, $exact, 'expected integral result';
+
+}, 'Easy integral';
+
+
+# 2
+subtest {
+        # Range
+        my @min = 2, 0;
+        my @max = 7, 4;
+
+        # Integrand
+        sub f($x, $y) { $x + $y }
+        #sub f($x, $y) { $x.sqrt * $y.sqrt }
+        my $numerical-function = Math::NIntegrate::NumericalFunction.new(&f, working-precision => Num);
+
+        # Exact
+        my $exact = 130;
+        #my $exact = (32 * (-2 * sqrt(2) + 7 * sqrt(7))) / 9;
+
+        # Integration rule
+        my $rule = Math::NIntegrate::Rule::TrapezoidalSaturation.new(:10points, :2dimension);
+
+        # Region
+        my $region = Math::NIntegrate::Region.new(:@min, :@max, :2dimension, :$numerical-function, :$rule);
+
+        # Create and attach empty Composite for the Affine transform
+        my $vt = Math::NIntegrate::Builder.make-variable-transformer-composite(:$region, working-precision => Num);
+
+        $region.variable-transformer = $vt;
+
+        # Integrate with TrapezoidalSaturation rule's built-in mini strategy
+        my $res = $rule.integrate-full($region, tolerance => 10e-7, :5max-recursion);
+
+        # Check
+        is-approx $res, $exact, 'expected integral result';
+
+}, 'Easy 2D integral';
+
+done-testing;

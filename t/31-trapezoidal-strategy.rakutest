@@ -1,0 +1,45 @@
+use Test;
+
+use Math::NIntegrate;
+
+my $method = 'trapezoidal';
+
+# 1
+subtest {
+        is-approx
+                nintegrate({ $^x ** 2 }, <x -1 5>, method => 'Trapezoidal'),
+                42,
+                'x^2 over [-1, 5] gives expected result';
+
+        # Rule spec is ignored
+        is-approx
+                nintegrate({ cos($^x - 8 * sin($^x)) / pi }, ['x', 0, pi],
+                        method => ('Trapezoidal', method => 'MonteCarloRule', max-recursion => 5),
+                        precision-goal => 3),
+                0.2346363469, # BesselJ[1, 8]
+                rel-tol => 1e-2,
+                'sqrt(x) over [0, 1] gives expected result';
+
+}, 'Trapezoidal finite 1D integrals';
+
+# 2
+subtest {
+    # For infinite ranges Trapezoidal turns DoubleExponential
+    is-approx
+            nintegrate({exp(- $^x ** 2) }, <x -Inf Inf>, :$method),
+            π.sqrt,
+            "nintegrate(e^(-x^2), <x -Inf Inf>";
+
+}, 'Trapezoidal (-Inf, Inf) 1D integrals';
+
+# 3
+subtest {
+    is-approx
+            nintegrate({ $^x + $^y }, <x 2 7>, <y 0 4>, :$method),
+            130,
+            "nintegrate(x + y, <x 2 7>, <y 0 4>)";
+
+}, 'Trapezoidal 2D integrals';
+
+
+done-testing;
