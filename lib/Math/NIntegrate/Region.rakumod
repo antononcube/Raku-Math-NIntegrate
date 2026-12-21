@@ -310,9 +310,11 @@ class Math::NIntegrate::Region {
             # Using ($min, $min + $h ... $max) can produce incomplete set boundaries
             # because of the precision manipulations
             my @bounds = $min;
-            for ^@divisions[$axis] {
+            for ^(@divisions[$axis].elems - 1) {
                 @bounds.push( numerical(@bounds.tail + $h, $working-precision) )
             }
+            # Preserve the endpoint used to mark the last partition.
+            @bounds.push($max);
 
             @bounds.map({ numerical($_, $working-precision) }).rotor(2 => -1);
         }
@@ -472,7 +474,7 @@ class Math::NIntegrate::Region {
     #--------------------------------------
     # Add variable transformer
     #--------------------------------------
-    method add-variable-transformer(Str:D $vtID, Int:D :$axis!, :$working-precision = Num) {
+    method add-variable-transformer(Str:D $vtID, Int:D :$axis!, :$working-precision = Num, :$a = 10, :$p = 1) {
 
         # Cannot make this check because this would introduce a cyclic file dependency. Hence using class name matching.
         #if !($!variable-transformer ~~ Math::NIntegrate::VariableTransformer::Composite:D) {
@@ -512,6 +514,7 @@ class Math::NIntegrate::Region {
                             :@max-original-bounds,
                             :@min-transform-bounds,
                             :@max-transform-bounds,
+                            :$a, :$p,
                             |%args);
 
                     $vt.set-transform-axis($axis);
