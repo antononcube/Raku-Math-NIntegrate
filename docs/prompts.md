@@ -73,3 +73,73 @@ Keep the variable names just put the corresponding sigils. For example, `lam0` b
 The `WTLENG` variable is `8` if the dimension is 2, and it is 9 otherwise.
 Do not refactor or otherwise simplify the formulas for the weights
 ```
+
+---
+
+## IMT variable transformation review
+
+```text
+Review the code of the Iri Moriguti Takesawa (IMT) variable transformation in the file "./lib/Math/NIntegrate/VariableTransformer/IMT.rakumod". I am interested in these topics:
+1) Is the IMT implementation correct?
+1.1) it seems for it does not improve integration as much as expected.
+2) Can the IMT implementation be improved in order to reduce precision cancelation?
+3) Should some special high-precision function function be implemented that would improve IMT's application effeciency?
+3.1) For example, high precision `sinh`, `tanh`, `exp` should help a IMT and DoubleExponential transformations a lot.
+```
+
+### Answer 1
+
+The interior formula and Jacobian in `IMT.rakumod` are correct for the one-sided IMT variant with \(a=10,\ p=1\). The weak convergence has several concrete causes in the surrounding code. I would fix endpoint placement, preserve endpoint distances, and remove the absolute Jacobian cutoff before adding higher-precision transcendental functions. [IMT.rakumod](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/VariableTransformer/IMT.rakumod:25) · [Wolfram’s one-sided IMT formulation](https://reference.wolframcloud.com/language/tutorial/NIntegrateIntegrationStrategies.html.en#1780691312)
+
+#### Correctness and convergence
+
+- **The endpoint branch returns the wrong coordinate.** At \(t=0\), the result should be `point => $min, jacobian => 0`. The current branch returns `point => 0` even on `[1, 2]` or on a reversed panel. The private signature also accepts `:$p`, but the formula always uses \(p=1\), and the caller supplies neither tuning parameter. [IMT transform](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/VariableTransformer/IMT.rakumod:17)
+- **Initial subdivision can put IMT on the wrong end.** `min-recursion-regions` splits without the reversal used in the main adaptive loop. For \(1/\sqrt{1-x}\) on `[0, 1]`, I observed `min-recursion => 4` apply IMT to `[0.9375, 1]` with \(t=0\) at `0.9375`, leaving the singularity at \(t=1\). At precision goal 6, that run hit its 500-point budget with an actual error of \(2.73\times10^{-4}\). With `min-recursion => 0`, the adaptive loop oriented the panel correctly and reached an actual error of \(2.18\times10^{-8}\) in 138 integrand calls. [Initial subdivision](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/Strategy.rakumod:84) · [Adaptive reversal](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/Strategy/GlobalAdaptive.rakumod:102)
+- **A small Jacobian can multiply a large integrand.** `Region.eval-integrand` returns zero before calling the integrand whenever \(|J|\le 2\epsilon_{\rm machine}\). On `[0, 1]` at \(t=0.19\), I measured \(J\approx8.47\times10^{-17}\) and \(J/\sqrt{x}\approx1.53\times10^{-7}\). The evaluator discards that contribution. Base any tolerance-driven omission on the weighted contribution or a tail bound, and handle exact endpoints and underflow explicitly. [Jacobian cutoff](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/Region.rakumod:414) · [Zero tolerance](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/Utilities.rakumod:30)
+- **Adding IMT on one axis alters other axes.** I reproduced a region with bounds `[0, 1] × [2, 4]` where enabling IMT only on the first axis changed the second axis’s upper sample from `4` to `1`. The first insertion resets every transformed axis to `[0, 1]`. The subsequent-axis branch also writes the minimum twice and leaves the maximum stale. [IMT registration](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/Region.rakumod:483)
+
+IMT did improve the left-end singularity in the benchmark. For \(1/\sqrt{x}\) on `[0, 1]`, using global adaptive Gauss–Kronrod with five Gauss nodes and `min-recursion => 0`, IMT reached an actual error of \(1.56\times10^{-9}\) in 138 calls at precision goal 6. With IMT disabled, the run reached its recursion limit after 561 calls with an error of \(1.08\times10^{-5}\). At goal 12, IMT reported an error estimate of \(1.58\times10^{-12}\) while the actual error was \(4.03\times10^{-8}\). The tighter estimate missed the accuracy loss.
+
+#### Reducing cancellation
+
+For \(p=1\), compute the exponent as \(z=-a(1-t)/t\). This avoids subtracting a rounded reciprocal from 1 near \(t=1\). Keep both endpoint distances available. With signed panel width \(L\), they are \(L\exp(z)\) from the starting endpoint and \(-L\,\operatorname{expm1}(z)\) from the other. On `[1, 2]` at \(t=0.2\), the first distance is \(4.25\times10^{-18}\), but adding it to `1` yields `1` in `Num`. An endpoint-aware callback can use the distance directly. For the extreme tail, computing the Jacobian from \(\log|J|=\log|L|+\log a+z-2\log t\) also avoids losing a representable Jacobian when `exp(z)` underflows first. [Current IMT arithmetic](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/VariableTransformer/IMT.rakumod:34) · [Boost’s endpoint-distance callback](https://www.boost.org/doc/libs/latest/libs/math/doc/html/math_toolkit/double_exponential/de_tanh_sinh_2_arg.html)
+
+For finite-interval **DoubleExponential**, set \(s=(\pi/2)\sinh t\) and \(q=\exp(-2|s|)\). The distance to the nearer endpoint is \(|L|q/(1+q)\), and the signed Jacobian is \(\pi L\cosh(t)q/(1+q)^2\). This uses one decaying exponential for both expressions and avoids the two growing exponentials in the current implementation. I reproduced a `NaN` Jacobian at \(t=7\) with the current formula. The decaying form rounds the weight to zero there in binary64. [Finite DoubleExponential transform](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/VariableTransformer/DoubleExponential.rakumod:125)
+
+#### Which precision functions are worth adding?
+
+**Start with `expm1` and the stable formulas in `Num`.** IMT needs `exp` and benefits from `expm1`. Finite DoubleExponential needs `sinh`, `cosh`, and `exp` with the formula above. A standalone high-precision `tanh` adds little to that path.
+
+For accuracy beyond binary64, use an established backend such as MPFR with configurable precision. I confirmed that Raku’s `exp`, `sinh`, and `tanh` returned `Num` for `FatRat` inputs, and that a public `nintegrate` call requesting `FatRat` still constructed an IMT transformer with `Num` working precision. The precision setting needs to reach the nodes, weights, transforms, integrand, and accumulation before higher-precision functions can improve the final result. [Raku `Numeric` documentation](https://docs.raku.org/type/Numeric) · [Integration entry point](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate.rakumod:54) · [GNU MPFR manual](https://www.mpfr.org/mpfr-current/mpfr.html)
+
+The existing variable-transform and DoubleExponential strategy tests passed. The review findings came from additional direct probes and the integration benchmarks above.
+
+
+### Question and Answer 2
+
+```text
+Ok. List the correctness and convergence fixes you would do. Please, do not fix/implement anything.
+```
+
+I’d make the fixes in this order.
+
+#### Correctness
+
+1. **Fix the IMT endpoint values.** For a panel with oriented bounds `start` and `end`, return `(start, 0)` at `t = 0` and `(end, (end - start) * a * p)` at `t = 1`, where each pair contains the coordinate and signed Jacobian.
+2. **Orient the singular endpoint consistently.** Put the marked singular endpoint at `t = 0` after both initial and adaptive subdivision. Apply the handler on the first eligible panel at or beyond `singularity-depth`, once per axis. If both endpoints need treatment, split the panel before applying the one-sided map.
+3. **Fix multidimensional IMT registration.** Reset only the activated axis to `[0, 1]`. When activating another axis, capture both of its current bounds. The current code writes the minimum twice.
+4. **Make the tuning parameters functional.** Use both positive parameters \(a\) and \(p\) in the map and its derivative. Keep \(a=10,\ p=1\) as the baseline while measuring other settings.
+
+#### Convergence and precision
+
+5. **Remove the absolute Jacobian cutoff.** A small Jacobian can still produce a significant contribution when the integrand is large. Handle exact endpoints and underflow explicitly, and use the weighted contribution or a tail bound to decide when to stop sampling.
+6. **Preserve endpoint distances.** For IMT with \(p=1\), compute the exponent as `-a * (1 - t) / t`. Use `expm1` for the complementary distance, carry endpoint distances through the transform stack, and make them available to endpoint-sensitive integrands. Use a log-domain Jacobian in the tail when the exponential would underflow first.
+7. **Stabilize the finite DoubleExponential map.** Compute the node’s endpoint distance and weight from the same decaying exponential. This removes the growing intermediate exponentials that can produce a `NaN` Jacobian and requires no separate `tanh` evaluation.
+8. **Wire working precision through the full integration path.** Treat arbitrary precision as a follow-up. An MPFR-backed path would need to cover rule nodes, weights, transforms, integrand evaluation, and accumulation to deliver accuracy beyond binary64.
+
+I’d verify the changes with mirrored and shifted square-root singularities, a two-axis case that checks the untouched bounds, and a tight-tolerance run that compares the reported error with the error against an exact integral. For tuning, I’d compare integrand calls at the same **achieved** accuracy.
+
+
+---
+
+## Variable transformations review
