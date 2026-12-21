@@ -1,0 +1,53 @@
+use v6.d;
+use Test;
+
+use Math::NIntegrate::Builder;
+use Math::NIntegrate::Codes;
+use Math::NIntegrate::NumericalFunction;
+use Math::NIntegrate::Rule::GaussKronrod;
+use Math::NIntegrate::VariableTransformer::IMT;
+
+subtest 'Tuned IMT on shifted and reversed panels' => {
+    for [1, 4], [4, 1] -> ($start, $end) {
+        my $imt = Math::NIntegrate::VariableTransformer::IMT.new(
+            min-original-bounds => [$start], max-original-bounds => [$end], a => 1.5, p => 0.5);
+        $imt.set-transform-axis(0);
+        my $width = $end - $start;
+
+        my %first = $imt.transform(point => [0], jacobian => 1);
+        is %first<point>[0], $start, 'zero maps to the start';
+        is %first<jacobian>, 0, 'zero has a vanishing Jacobian';
+
+        my %last = $imt.transform(point => [1], jacobian => 1);
+        is %last<point>[0], $end, 'one maps to the end';
+        is %last<jacobian>, 0.75 * $width, 'endpoint Jacobian includes the tuning and orientation';
+
+        my %inside = $imt.clone.transform(point => [0.25], jacobian => 1);
+        is-approx %inside<point>[0], $start + $width * exp(-1.5), 'cloned, tuned interior coordinate';
+        is-approx %inside<jacobian>, 6 * $width * exp(-1.5), 'cloned, tuned interior Jacobian';
+    }
+}
+
+subtest 'Region subdivision preserves endpoint markers and accepts IMT tuning' => {
+    my $function = Math::NIntegrate::NumericalFunction.new(-> $x { $x });
+    my $rule = Math::NIntegrate::Rule::GaussKronrod.new(5);
+    my $region = Math::NIntegrate::Builder.make-region($function, [1], [2], :$rule);
+    my @panels = $region.divide([3]);
+
+    is-deeply @panels.map({ .range-end-cases[0] }).Array, [RE_LEFT, RE_NONE, RE_RIGHT],
+        'division into thirds preserves both endpoint markers';
+    is @panels.tail.variable-transformer.get-transform-bounds<max>[0], 2,
+        'the last panel ends at the original boundary';
+
+    @panels.head.add-variable-transformer('imt', axis => 0, a => 1.5, p => 0.75);
+    my $imt = @panels.head.variable-transformer.stack.tail;
+    is $imt.a, 1.5, 'region passes the scale to IMT';
+    is $imt.p, 0.75, 'region passes the exponent to IMT';
+}
+
+subtest 'IMT tuning requires positive finite reals' => {
+    dies-ok { Math::NIntegrate::VariableTransformer::IMT.new(a => 0) }, 'zero scale is rejected';
+    dies-ok { Math::NIntegrate::VariableTransformer::IMT.new(p => Inf) }, 'infinite exponent is rejected';
+}
+
+done-testing;

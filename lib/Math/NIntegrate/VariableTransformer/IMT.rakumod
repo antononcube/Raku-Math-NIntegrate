@@ -10,8 +10,13 @@ class Math::NIntegrate::VariableTransformer::IMT
 
     has @.derivatives;
 
+    our subset TuningParameter of Real:D where { 0 < $_ < Inf }
+
+    has TuningParameter $.a = 10;
+    has TuningParameter $.p = 1;
+
     method clone(-->Math::NIntegrate::VariableTransformer::IMT) {
-        Math::NIntegrate::VariableTransformer::IMT.new(region => self.region).copy(self, :clone)
+        Math::NIntegrate::VariableTransformer::IMT.new(region => self.region, :$!a, :$!p).copy(self, :clone)
     }
 
     method set-transform-axis(UInt:D $i) {
@@ -24,25 +29,22 @@ class Math::NIntegrate::VariableTransformer::IMT
 
     method !singfin-fin-transform(
             Numeric:D $point,
-            Numeric:D $min, Numeric:D $max,
-            Numeric:D :$a = 10, Numeric:D :$p = 1
+            Numeric:D $min, Numeric:D $max
             -->Map) {
+        return %(point => $min, jacobian => 0) if $point == 0;
 
-        my $tPoint;
-        my $tJacobian;
-        my $pInv;
-        if is-zero($point) {
-            $tPoint = 0;
-            $tJacobian = 0;
-        } else {
-            # This for p==1
-            $pInv = numerical(1 / $point, self.working-precision);
-            # This is not high precision. At some point continued fractions can be used.
-            my $exp = exp($a * (1 - $pInv));
-            $tPoint = $min + ($max - $min) * $exp;
-            $tJacobian = ($max - $min) * $exp * $pInv * $pInv * $a;
-        }
-        return %(point => $tPoint, jacobian => $tJacobian)
+        my $width = $max - $min;
+        return %(point => $max, jacobian => $width * $!a * $!p) if $point == 1;
+
+        my $inverse = numerical(1 / $point, self.working-precision);
+        my $inverse-power = $!p == 1 ?? $inverse !! $inverse ** $!p;
+        my $scaled-point = exp($!a * (1 - $inverse-power));
+        return %(point => $min, jacobian => 0) if $scaled-point == 0;
+
+        return %(
+                point => $min + $width * $scaled-point,
+                jacobian => $width * $scaled-point * $inverse-power * $inverse * $!a * $!p
+        )
     }
 
     method !fin-singinf-transform(Numeric:D $point, Numeric:D $min, Numeric:D $max -->Map) {!!!}
