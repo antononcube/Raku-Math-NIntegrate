@@ -22,13 +22,33 @@ our sub compute-machine-epsilon() {
     return $MACHINE_EPSILON;
 }
 
+our $MIN_MACHINE_NUMBER is export = 2.2250738585072014e-308;
+
+#| Min machine number computation
+our sub compute-min-machine-number() {
+    my $min-normal = 1e0;
+    $min-normal /= 2e0 while (($min-normal / 2e0) * 2e0) == $min-normal;
+    $MIN_MACHINE_NUMBER = $min-normal;
+    return $MIN_MACHINE_NUMBER;
+}
+
+our $MAX_MACHINE_NUMBER is export = 1.7976931348623157e308;
+
+#| Max machine number computation
+our sub compute-max-machine-number() {
+    my $eps = 2e0 ** -52;
+    my $max-num = 2e0 - $eps;
+    $max-num *= 2e0 while ($max-num * 2e0) != Inf;
+    $MAX_MACHINE_NUMBER = $max-num;
+    return $MAX_MACHINE_NUMBER;
+}
 
 #==========================================================
 # Effective zero
 #==========================================================
 
 #| Effective zero check
-sub is-zero(Numeric:D $x, :tol(:$tolerance) = 2 * $MACHINE_EPSILON) is export {
+sub is-zero(Numeric:D $x, :tol(:$tolerance) = 32 * $MIN_MACHINE_NUMBER) is export {
     $x.abs ≤ $tolerance;
 }
 

@@ -65,7 +65,7 @@ class Math::NIntegrate::Rule::MultiPanel
         my @ranges = ((0 .. $!number-of-panels) <</>> $!number-of-panels).rotor(2 => -1);
         self.abscissas = self.components.kv.map( -> $i, $c { rescale($c.abscissas, [0, 1], @ranges[$i]) }).flat;
         my $full-count = self.abscissas.elems;
-        self.abscissas .= squish(with => {is-zero($^x - $^y)});
+        self.abscissas .= squish(with => {is-zero($^x - $^y, tolerance => $MACHINE_EPSILON / 2e0)});
                 ;
         if self.abscissas.elems < $full-count {
             my @absc = self.components.map(*.abscissas);
