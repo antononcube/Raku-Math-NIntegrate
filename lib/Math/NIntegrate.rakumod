@@ -3,6 +3,7 @@ use v6.d;
 unit module Math::NIntegrate;
 
 use Math::NIntegrate::Builder;
+use Math::NIntegrate::Exceptions;
 use Math::NIntegrate::Spec;
 
 # Are these needed or good ideas?
@@ -29,34 +30,57 @@ multi sub nintegrate(+@args,
                      :acc(:$accuracy) = Whatever,
                      :p(:$pairs) = False,
                      *%args) {
-    die 'At least two positional arguments are expected.'
-    unless @args.elems ≥ 2;
+    my ($result, $problem);
 
-    die 'The first argument is expected to be a callable.'
-    unless @args.head ~~ Callable:D;
+    {
+        use fatal;
 
-    my &f = @args.head;
+        CATCH {
+            when X::Math::NIntegrate::Problem {
+                $problem = $_;
+            }
+            default {
+                .rethrow;
+            }
+        }
 
-    my @ranges = @args.tail(*-1);
+        X::Math::NIntegrate::InvalidArguments.new(
+                reason => 'At least two positional arguments are expected.'
+        ).throw unless @args.elems ≥ 2;
 
-    # Check and normalize
-    my $spec = Math::NIntegrate::Spec.new(&f, @ranges, %(:$method, :$working-precision, :$accuracy, |%args));
+        X::Math::NIntegrate::InvalidArguments.new(
+                reason => 'The first argument is expected to be a callable.'
+        ).throw unless @args.head ~~ Callable:D;
 
-    # Builder object
-    my $builder = Math::NIntegrate::Builder.new;
+        my &f = @args.head;
+        my @ranges = @args.tail(*-1);
 
-    # Integrator object
-    my $integrator = $builder.make-integrator(
-            integrand => $spec.integrand,
-            ranges => $spec.ranges,
-            |$spec.options);
+        # Check and normalize
+        my $spec = Math::NIntegrate::Spec.new(
+                &f,
+                @ranges,
+                %(:$method, :$working-precision, :$accuracy, |%args));
 
-    # Integrate
-    my %res = $integrator.algorithm(
-            relative-tolerance => $spec.options<relative-tolerance>,
-            absolute-tolerance => $spec.options<absolute-tolerance>,
-            integration-monitor => $spec.options<integration-monitor>
-            );
+        # Builder object
+        my $builder = Math::NIntegrate::Builder.new;
 
-    return $pairs ?? %res !! %res<integral>
+        # Integrator object
+        my $integrator = $builder.make-integrator(
+                integrand => $spec.integrand,
+                ranges => $spec.ranges,
+                |$spec.options);
+
+        # Integrate
+        my %res = $integrator.algorithm(
+                relative-tolerance => $spec.options<relative-tolerance>,
+                absolute-tolerance => $spec.options<absolute-tolerance>,
+                integration-monitor => $spec.options<integration-monitor>
+                );
+
+        $result = $pairs ?? %res !! %res<integral>;
+    }
+
+    fail $problem if $problem.defined;
+
+    $result
 }
