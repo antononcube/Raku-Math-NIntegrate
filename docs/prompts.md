@@ -73,3 +73,93 @@ Keep the variable names just put the corresponding sigils. For example, `lam0` b
 The `WTLENG` variable is `8` if the dimension is 2, and it is 9 otherwise.
 Do not refactor or otherwise simplify the formulas for the weights
 ```
+
+----
+
+## Custom error handling
+
+```text
+I want to do step-by-step implementation of the suggestions given in this file: "./docs/LLM-directions/Error-handling-policies.md". I do not want many files to be changed at once. Every time I agree on a certain step, only one file is changed. Give me your implementation plan -- do not implement anything or change code.
+```
+
+### Answer
+
+No code was changed. I also found that `docs/LLM-directions/` is currently untracked, so I will leave it untouched.
+
+The policy recommends a package-wide behavior change, but the safest route is to make it a series of small, independently reviewed one-file commits. The immediate consumer of `NumericalFunction.eval` is `Region.eval-integrand`; from there, multiple integration rules consume the result. That means the structured-outcome change needs a deliberate compatibility boundary.
+
+Proposed sequence — I will change only the one named file after you approve each step:
+
+1. **Define the error taxonomy** — add `lib/Math/NIntegrate/Exceptions.rakumod`.
+   - Typed `Problem`, `InvalidArguments`, `Evaluation`, `Convergence`, `Internal`, `NotImplemented`, and `InvariantViolation` exceptions.
+   - No existing behavior changes yet.
+
+2. **Publish that module** — update `META6.json`.
+   - Adds the exception module to the distribution manifest only.
+
+3. **Define recoverable sample data** — add `lib/Math/NIntegrate/SampleIssue.rakumod`.
+   - Immutable structured issue with requested point, reason, optional cause, and (if pertinent) actual perturbed point.
+   - This is data, not a `Failure` or exception.
+
+4. **Publish that module** — update `META6.json`.
+   - Manifest-only change.
+
+5. **Specify direct-evaluation behavior** — update `t/01-numerical-function.rakutest`.
+   - Add coverage for valid zero; divide-by-zero; zero-denominator rationals; `Inf`/`NaN`; non-numeric/`Nil`; `Failure`; unexpected exceptions; no stale value after a failure; and derivative-sign validation.
+   - This will intentionally make the test file ahead of the implementation.
+
+6. **Refactor the evaluation boundary** — update `lib/Math/NIntegrate/NumericalFunction.rakumod`.
+   - Evaluate into a local value before assigning state.
+   - Classify valid real results versus `SampleIssue`.
+   - Selectively catch only recognized numerical conditions; rethrow unknown/programming exceptions.
+   - Remove `Whatever` and per-sample warnings.
+   - Validate derivative-sign inputs before evaluation.
+   - Separate raw evaluation from perturbation; do not yet decide recovery here.
+
+7. **Define Region’s initial policy** — update `lib/Math/NIntegrate/Region.rakumod`.
+   - Convert an unrecovered `SampleIssue` into typed `X::Math::NIntegrate::Evaluation`.
+   - This preserves current rule interfaces while making the failure explicit. It is a safe intermediate boundary before rule-level recovery.
+
+8. **Specify public API behavior** — add `t/Errors-and-failures.rakutest`.
+   - Assert invalid arguments and unrecoverable evaluation problems become `Failure` at `nintegrate`.
+   - Assert internal/unknown exceptions still throw.
+
+9. **Implement the public boundary** — update `lib/Math/NIntegrate.rakumod`.
+   - Selectively catch `X::Math::NIntegrate::Problem` and return `Failure`.
+   - Rethrow internal and unrecognized exceptions.
+
+10. **Migrate one user-input validation boundary at a time** — start with `lib/Math/NIntegrate/Spec.rakumod`.
+    - Replace its public argument-validation `die`s with `InvalidArguments`.
+    - Subsequent files would be proposed individually; I would not sweep the repository.
+
+11. **Add diagnostic counters without noisy output** — update `lib/Math/NIntegrate/NumericalFunction.rakumod`.
+    - Evaluation, failed, non-finite, and bounded failed-point diagnostics.
+    - No warnings during adaptive sampling.
+
+12. **Choose and implement recovery rule-by-rule** — one rule file at a time.
+    - First inspect actual sampling paths, then propose a concrete policy: transformed endpoint perturbation, subdivision, or immediate typed evaluation failure.
+    - We should not apply a generic `x + ε` retry globally; the policy document correctly notes that it is not mathematically sound for every singularity.
+
+Before step 6, I would also run small read-only Raku experiments to confirm this runtime’s behavior for `1 / 0`, `1 div 0`, floating infinities, `Failure`, and `X::Numeric::DivideByZero`; the exact selective catch must be based on observed Raku behavior.
+
+I recommend starting with step 1: introduce the exception hierarchy in one new file, with no behavioral change.
+
+### Comment after implementing step 6
+
+Implemented step 6 in [NumericalFunction.rakumod](/home/vscode/Raku-Math-NIntegrate/lib/Math/NIntegrate/NumericalFunction.rakumod).
+
+`eval` now:
+
+- returns a real number or `SampleIssue`;
+- classifies divide-by-zero, zero-denominator rationals, non-finite, and non-numeric results;
+- rethrows unexpected integrand exceptions;
+- validates derivative signs before evaluation;
+- clears stale cached values on failed samples;
+- removes implicit perturbation, `Whatever`, and per-sample warnings;
+- handles caught divide-by-zero without an unhandled-`Failure` destruction warning.
+
+Validation passed:
+
+- module syntax check;
+- `t/01-numerical-function.rakutest`;
+- compatibility run across all existing `.rakutest` files.
