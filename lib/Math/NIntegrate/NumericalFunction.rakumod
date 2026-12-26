@@ -5,6 +5,8 @@ use Math::NIntegrate::SampleIssue;
 use Math::NIntegrate::Utilities;
 
 class Math::NIntegrate::NumericalFunction {
+    my constant MAX_RECORDED_FAILED_POINTS = 10;
+
     has &.function is rw;
     has @.argument-dimensions;
     has @.argument-names;
@@ -12,6 +14,11 @@ class Math::NIntegrate::NumericalFunction {
     has $.working-precision is rw;
     has $.monitor is rw;
     has $.value;
+    has UInt:D $.evaluation-count = 0;
+    has UInt:D $.failed-evaluation-count = 0;
+    has UInt:D $.non-finite-count = 0;
+    has UInt:D $.perturbed-evaluation-count = 0;
+    has @.failed-evaluation-points;
 
     submethod BUILD(
                     :&!function!,
@@ -88,15 +95,24 @@ class Math::NIntegrate::NumericalFunction {
         return $issue if $issue.defined;
 
         return self!sample-issue(@point, reason => 'NonNumeric')
-            unless $value ~~ Real:D;
+        unless $value ~~ Real:D;
 
         return self!sample-issue(@point, reason => 'ZeroDenominator')
-            if $value ~~ Rational && $value.denominator == 0;
+        if $value ~~ Rational && $value.denominator == 0;
 
         return self!sample-issue(@point, reason => 'NonFinite')
-            if $value ~~ Num && ($value.isNaN || $value == Inf || $value == -Inf);
+        if $value ~~ Num && ($value.isNaN || $value == Inf || $value == -Inf);
 
         $value
+    }
+
+    method !record-sample-issue(Math::NIntegrate::SampleIssue:D $issue) {
+        $!failed-evaluation-count++;
+        $!non-finite-count++ if $issue.reason eq 'NonFinite';
+
+        if @!failed-evaluation-points.elems < MAX_RECORDED_FAILED_POINTS {
+            @!failed-evaluation-points.push($issue.point.Array);
+        }
     }
 
     #| Evaluate the numerical function at a given point.
@@ -113,9 +129,14 @@ class Math::NIntegrate::NumericalFunction {
         # Record the requested point, even when the evaluation cannot produce a value.
         @!last-argument-values = @args;
         $!value = Nil;
+        $!evaluation-count++;
 
         my $result = self!evaluate-once(@args);
-        $!value = $result unless $result ~~ Math::NIntegrate::SampleIssue;
+        if $result ~~ Math::NIntegrate::SampleIssue {
+            self!record-sample-issue($result);
+        } else {
+            $!value = $result;
+        }
 
         $result
     }
