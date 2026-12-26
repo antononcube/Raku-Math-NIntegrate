@@ -1,7 +1,9 @@
 use v6.d;
 
+use Math::NIntegrate::Exceptions;
 use Math::NIntegrate::Rule::General;
 use Math::NIntegrate::NumericalFunction;
+use Math::NIntegrate::SampleIssue;
 use Math::NIntegrate::VariableTransformer;
 use Math::NIntegrate::VariableTransformer::IMT;
 use Math::NIntegrate::VariableTransformer::DoubleExponential;
@@ -435,15 +437,21 @@ class Math::NIntegrate::Region {
             $derivative-signs = $!variable-transformer.stack.tail.derivatives>>.sign;
         }
 
-        # Evaluate the integrand functor over the transformed point
-        try {
-            $value = $!numerical-function.eval(@point, :$derivative-signs);
+        # Evaluate the integrand functor over the transformed point.  A sample
+        # issue is an expected numerical outcome; programming exceptions from
+        # the integrand intentionally propagate through this boundary.
+        $value = $!numerical-function.eval(@point, :$derivative-signs);
+
+        if $value ~~ Math::NIntegrate::SampleIssue {
+            X::Math::NIntegrate::Evaluation.new(
+                    reason => "Unrecoverable {$value.reason} sample at {$value.point.raku}."
+            ).throw;
         }
 
-        if $! || $value !~~ Numeric:D {
-            fail 'NOT_A_NUMERICAL_FUNCTION: non-numerical integrand value is obtained.';
-            #die 'Non-numerical integrand value is obtained.'
-            return Whatever
+        unless $value ~~ Numeric:D {
+            X::Math::NIntegrate::InvariantViolation.new(
+                    reason => 'NumericalFunction returned neither a number nor a SampleIssue.'
+            ).throw;
         }
 
         # Should a check be made that $!variable-transformer.jacobian-factors is not empty?
