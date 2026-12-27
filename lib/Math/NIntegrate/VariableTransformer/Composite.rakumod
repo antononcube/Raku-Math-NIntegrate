@@ -17,7 +17,7 @@ class Math::NIntegrate::VariableTransformer::Composite
     submethod TWEAK(*%args) {
         # Should Composite be made to always have a region object?
          without self.region {
-             fail 'MISSING_OBJECT: composite variable transformer initialized without region object'
+             X::Math::NIntegrate::Internal.new(reason => 'MISSING_OBJECT: composite variable transformer initialized without region object').throw
          }
 
         # Composite always uses the Affine variable transformer
@@ -47,7 +47,7 @@ class Math::NIntegrate::VariableTransformer::Composite
         # Should the check of dimensions be between regions or transform min/max boundaries?
         # if $obj.get-region.dimension != self.region.dimension {
         if $obj.min-original-bounds.elems != self.region.dimension {
-            fail 'DIMENSIONS_DO_NOT_MATCH: Non-equal dimension when adding a variable transformer.'
+            X::Math::NIntegrate::Internal.new(reason => 'DIMENSIONS_DO_NOT_MATCH: Non-equal dimension when adding a variable transformer.').throw
         }
 
         if @!stack.elems > 0 {
@@ -164,7 +164,7 @@ class Math::NIntegrate::VariableTransformer::Composite
 
             # Should it be imposed that $variable-index is Whatever or Nil for Composite?
             # This means that Composite objects are not components in other Composite objects.
-            die 'For functional boundaries computations $axis is expected to be Whatever for the composite variable transformer.'
+            X::Math::NIntegrate::Internal.new(reason => 'For functional boundaries computations $axis is expected to be Whatever for the composite variable transformer.').throw
             unless $axis.isa(Whatever);
 
             for ^%bounds<min>.elems -> $i {
