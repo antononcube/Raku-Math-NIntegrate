@@ -75,35 +75,21 @@ class Math::NIntegrate::NumericalFunction {
     }
 
     method !evaluate-once(:@requested-point!, :@actual-point!) {
-        my $value;
-        my $issue;
+        my $value = &!function(|@actual-point);
 
-        {
-            use fatal;
+        if $value ~~ Failure:D {
+            my $exception = $value.exception;
+            $value.Bool;
 
-            CATCH {
-                when X::Numeric::DivideByZero {
-                    $issue = self!sample-issue(
-                            :@requested-point,
-                            :@actual-point,
-                            reason => 'DivisionByZero',
-                            cause => $_);
-                    .resume;
-                }
-                default {
-                    .rethrow;
-                }
-            }
+            return self!sample-issue(
+                    :@requested-point,
+                    :@actual-point,
+                    reason => 'DivisionByZero',
+                    cause => $exception)
+                if $exception ~~ X::Numeric::DivideByZero;
 
-            $value = &!function(|@actual-point);
-
-            if $value ~~ Failure:D {
-                $value.self;
-                $value.exception.throw;
-            }
+            $exception.throw;
         }
-
-        return $issue if $issue.defined;
 
         return self!sample-issue(:@requested-point, :@actual-point, reason => 'NonNumeric')
         unless $value ~~ Real:D;
