@@ -115,7 +115,7 @@ class Math::NIntegrate::Builder {
             :$working-precision = Num
             --> Math::NIntegrate::Region) {
 
-        fail 'DIMENSIONS_DO_NOT_MATCH: region boundaries dimensions do not match.'
+        X::Math::NIntegrate::Internal.new(reason => 'DIMENSIONS_DO_NOT_MATCH: region boundaries dimensions do not match.').throw
         if @min.elems != @max.elems;
 
         # First a region object is made
@@ -183,19 +183,19 @@ class Math::NIntegrate::Builder {
             :$working-precision = Num
             --> Math::NIntegrate::Rule:D
                      ) {
-        fail 'INCORRECT_ARGUMENTS: the dimension for integration rules is expected to a positive integer.'
+        X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: the dimension for integration rules is expected to a positive integer.').throw
         unless $dimension > 0;
 
-        # Not a rigorous check -- just prevent developer mistakes.
-        fail 'INCORRECT_ARGUMENTS: the method argument is expected to a Map:D, Whatever, or WhateverCode.'
+        # Not a rigorous check -- just to prevent developer mistakes.
+        X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: the method argument is expected to be Map:D, Whatever, or WhateverCode.').throw
         unless $method.isa(Whatever) || $method.isa(WhateverCode) || $method ~~ Map:D;
 
         # A more rigorous rule check.
         with $method {
-            fail 'INCORRECT_ARGUMENTS: if $method is Map:D then is expected to have the keys "type", "name", and other options.'
+            X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: if $method is Map:D then is expected to have the keys "type", "name", and other options.').throw
             unless ($method.keys (&) <type name>).elems == 2;
 
-            fail 'INCORRECT_ARGUMENTS: if $method is Map:D its key "type" is expected to have the value "rule".'
+            X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: if $method is Map:D its key "type" is expected to have the value "rule".').throw
             unless $method<type> eq 'rule';
         }
 
@@ -326,19 +326,19 @@ class Math::NIntegrate::Builder {
         # The most used strategies: GlobalAdaptive, LocalAdaptive, and AdaptiveMonteCarlo
         # do not need to know the dimensions of the integrand and ranges.
 
-        fail 'INCORRECT_ARGUMENTS: the dimension for integration strategies is expected to a positive integer.'
+        X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: the dimension for integration strategies is expected to a positive integer.').throw
         unless $dimension > 0;
 
         # Not a rigorous check -- just prevent developer mistakes.
-        fail 'INCORRECT_ARGUMENTS: the method argument is expected to a Map:D, Whatever, or WhateverCode.'
+        X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: the method argument is expected to a Map:D, Whatever, or WhateverCode.').throw
         unless $method.isa(Whatever) || $method.isa(WhateverCode) || $method ~~ Map:D;
 
         # A more rigorous rule check.
         with $method {
-            fail 'INCORRECT_ARGUMENTS: if $method is Map:D then is expected to have the keys "type", "name", and other options.'
+            X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: if $method is Map:D then is expected to have the keys "type", "name", and other options.').throw
             unless ($method.keys (&) <type name>).elems == 2;
 
-            fail 'INCORRECT_ARGUMENTS: if $method is Map:D its key "type" is expected to have the value "strategy".'
+            X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: if $method is Map:D its key "type" is expected to have the value "strategy".').throw
             unless $method<type> eq 'strategy';
         }
 
