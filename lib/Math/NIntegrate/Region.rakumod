@@ -437,9 +437,9 @@ class Math::NIntegrate::Region {
             $derivative-signs = $!variable-transformer.stack.tail.derivatives>>.sign;
         }
 
-        # Evaluate the integrand functor over the transformed point.  A sample
-        # issue is an expected numerical outcome; programming exceptions from
-        # the integrand intentionally propagate through this boundary.
+        # Evaluate the integrand functor over the transformed point.
+        # A sample issue is an expected numerical outcome; programming exceptions
+        # from the integrand intentionally propagate through this boundary.
         $value = $!numerical-function.eval(@point, :$derivative-signs);
 
         if $value ~~ Math::NIntegrate::SampleIssue {
