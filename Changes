@@ -1,5 +1,13 @@
 Changes of the Raku package "Math::NIntegrate".
 
+0.0.15 2026-12-26
+    - Added to Math::NIntegrate::Utilities the min- and max epsilon
+      - Changed &is-zero to have default tolerance 32 * $MIN_MACHINE_NUMBER
+    - Major refactoring of error handling
+        - Using four layers; special step back from singularity for IMT
+        - This silenced the multiple failure messages issued by the previous versions
+            - For integrals like: nintegrate({1/(1-$^x).sqrt}, <x 0 1>)
+
 0.0.14 2026-12-04
     - Implemented Trapezoidal strategy (using "saturation" with sampling points)
     - Implemented MultipanelRule -- a composite 1D rule
