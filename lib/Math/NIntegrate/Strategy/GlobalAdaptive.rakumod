@@ -27,9 +27,9 @@ class Math::NIntegrate::Strategy::GlobalAdaptive
         # Divide regions according to min-recursion
         self.min-recursion-regions;
 
-        # First integration step
-        try self.regions>>.apply-rule;
-        if $! { note "{self.msgProbOrig}\n{$!}"; return self.no-result }
+        # First integration step. 
+        # Evaluation and programming exceptions must propagate to the public integration boundary.
+        self.regions>>.apply-rule;
 
         my $error = self.regions.map(*.error).sum;
         my $integral = self.regions.map(*.integral).sum;
@@ -86,9 +86,9 @@ class Math::NIntegrate::Strategy::GlobalAdaptive
                 # Reset split level
                 $topRegion.levels[$axis] = 0;
 
-                # Integrate
-                try $topRegion.apply-rule;
-                if $! { note "{self.msgProbIMT}\n{$!}"; return self.no-result }
+                # Integrate. 
+                # Do not disguise an evaluation or programming exception as an unconverged estimate.
+                $topRegion.apply-rule;
 
                 # Estimate sums
                 $error += $topRegion.error;
@@ -109,12 +109,10 @@ class Math::NIntegrate::Strategy::GlobalAdaptive
                 # Note that during the region splitting the new region can marked as a "middle" region
                 # with the enum value RE_NONE and that prevents IMT not be applied to it.
 
-                # Integrate
-                try $topRegion.apply-rule;
-                if $! { note "{self.msgProbSplit}\n{$!}"; return self.no-result }
-
-                try $newRegion.apply-rule;
-                if $! { note "{self.msgProbSplit}\n{$!}"; return self.no-result }
+                # Integrate. 
+                # Do not disguise an evaluation or programming exception as an unconverged estimate.
+                $topRegion.apply-rule;
+                $newRegion.apply-rule;
 
                 # Convergence monitoring
                 if self.slow-convergence-msg-count == 0 && $topRegion.levels[$axis] > self.slow-convergence-detection-split-count {

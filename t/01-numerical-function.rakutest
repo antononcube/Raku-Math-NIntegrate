@@ -2,21 +2,106 @@ use v6.d;
 use Test;
 
 use Math::NIntegrate;
+use Math::NIntegrate::Builder;
+use Math::NIntegrate::Exceptions;
 use Math::NIntegrate::NumericalFunction;
+use Math::NIntegrate::Rule::GaussKronrod;
+use Math::NIntegrate::SampleIssue;
 
-# 1
-sub f(Numeric:D $x) {$x}
-ok Math::NIntegrate::NumericalFunction.new(&f);
-
-# 2
-is Math::NIntegrate::NumericalFunction.new(&f).evaluate(4), 4;
-
-# 3
-subtest {
-    sub f(Numeric:D $x) {$x}
+subtest 'valid numerical evaluations' => {
+    sub f(Numeric:D $x) { $x }
     my $nf = Math::NIntegrate::NumericalFunction.new(&f);
-    isa-ok $nf.evaluate('a'), Whatever, 'expected result with wrong arguments';
-    is-deeply $nf.last-argument-values, ['a',], 'last arugments with wrong arguments';
-}, 'wrong arguments';
+
+    isa-ok $nf, Math::NIntegrate::NumericalFunction;
+    is $nf.evaluate(4), 4, 'finite numerical result is returned';
+    is $nf.evaluate(0), 0, 'zero is a valid numerical result';
+};
+
+subtest 'invalid numerical results are structured sample issues' => {
+    for (
+        'division by zero' => (-> $x { 1 div $x }),
+        'zero denominator rational' => (-> $x { 1 / $x }),
+        'positive infinity' => (-> $x { Inf }),
+        'NaN' => (-> $x { NaN }),
+        'non-numeric result' => (-> $x { 'abc' }),
+        'undefined result' => (-> $x { Nil }),
+    ) -> $case {
+        my $description = $case.key;
+        my $result = Math::NIntegrate::NumericalFunction.new($case.value).evaluate(0);
+        isa-ok $result, Math::NIntegrate::SampleIssue, "$description is a SampleIssue";
+        is-deeply $result.point, [0], "$description records the requested point";
+    }
+};
+
+subtest 'evaluation issues retain their classification and do not retain stale values' => {
+    my $nf = Math::NIntegrate::NumericalFunction.new(-> $x { 1 / $x });
+
+    is $nf.evaluate(4), 1 / 4, 'successful evaluation establishes a value';
+    my $issue = $nf.evaluate(0);
+
+    isa-ok $issue, Math::NIntegrate::SampleIssue;
+    if $issue ~~ Math::NIntegrate::SampleIssue {
+        is $issue.reason, 'ZeroDenominator', 'rational zero denominator is classified';
+        nok $nf.value.defined, 'a failed evaluation does not retain a stale value';
+    } else {
+        skip 'classification and state reset require a SampleIssue', 2;
+    }
+};
+
+subtest 'perturbed evaluation retains requested and actual points' => {
+    my $nf = Math::NIntegrate::NumericalFunction.new(-> $x { $x });
+    my $result = $nf.evaluate-perturbed(
+            requested-point => [0,],
+            actual-point => [1e-12,]);
+
+    is $result, 1e-12, 'the actual point is evaluated';
+    is-deeply $nf.last-argument-values, [0,], 'requested point is retained';
+    is-deeply $nf.last-actual-argument-values, [1e-12,], 'actual point is recorded';
+    is $nf.evaluation-count, 1, 'perturbed evaluation is counted';
+    is $nf.perturbed-evaluation-count, 1, 'perturbation is counted';
+};
+
+subtest 'IMT retries a recoverable endpoint sample once' => {
+    my $calls = 0;
+    my $nf = Math::NIntegrate::NumericalFunction.new(
+            -> $x { ++$calls == 1 ?? Inf !! 1 });
+    my $region = Math::NIntegrate::Builder.make-region(
+            $nf,
+            [0,],
+            [1,],
+            rule => Math::NIntegrate::Rule::GaussKronrod.new(3));
+
+    $region.add-variable-transformer('imt', axis => 0);
+    isa-ok $region.eval-integrand([0.5,]), Numeric:D,
+            'the perturbed IMT evaluation supplies a numerical value';
+    is $calls, 2, 'the integrand is evaluated once at each point';
+    is $nf.perturbed-evaluation-count, 1, 'one perturbed evaluation is recorded';
+    isnt $nf.last-argument-values, $nf.last-actual-argument-values,
+            'requested and actual points differ';
+};
+
+subtest 'programming failures propagate' => {
+    throws-like {
+        Math::NIntegrate::NumericalFunction.new(-> $x { fail 'Error' }).evaluate(0)
+    }, X::AdHoc, 'Failure from the integrand propagates';
+
+    throws-like {
+        Math::NIntegrate::NumericalFunction.new(-> $x { die 'Error' }).evaluate(0)
+    }, X::AdHoc, 'exception from the integrand propagates';
+
+    sub numeric-only(Numeric:D $x) { $x }
+    throws-like {
+        Math::NIntegrate::NumericalFunction.new(&numeric-only).evaluate('a')
+    }, X::TypeCheck, 'signature error from the integrand propagates';
+};
+
+subtest 'derivative-sign arguments are validated before evaluation' => {
+    my $nf = Math::NIntegrate::NumericalFunction.new(-> $x { $x });
+
+    throws-like {
+        $nf.evaluate(1, derivative-signs => [1, 1])
+    }, X::Math::NIntegrate::InvalidArguments,
+            'incorrect derivative-sign count is an argument problem';
+};
 
 done-testing;

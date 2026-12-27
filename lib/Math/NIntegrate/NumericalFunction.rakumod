@@ -1,16 +1,25 @@
 use v6.d;
 
+use Math::NIntegrate::Exceptions;
+use Math::NIntegrate::SampleIssue;
 use Math::NIntegrate::Utilities;
 
 class Math::NIntegrate::NumericalFunction {
+    my constant MAX_RECORDED_FAILED_POINTS = 10;
+
     has &.function is rw;
     has @.argument-dimensions;
     has @.argument-names;
     has @.last-argument-values;
+    has @.last-actual-argument-values;
     has $.working-precision is rw;
     has $.monitor is rw;
     has $.value;
-    has UInt:D $!nan-count = 0;
+    has UInt:D $.evaluation-count = 0;
+    has UInt:D $.failed-evaluation-count = 0;
+    has UInt:D $.non-finite-count = 0;
+    has UInt:D $.perturbed-evaluation-count = 0;
+    has @.failed-evaluation-points;
 
     submethod BUILD(
                     :&!function!,
@@ -20,6 +29,7 @@ class Math::NIntegrate::NumericalFunction {
                     :$!monitor = Nil,
                     :$!value = Nil) {
         @!last-argument-values = Whatever xx @!argument-names;
+        @!last-actual-argument-values = Whatever xx @!argument-names;
     }
 
     multi method new(:f(:func(:&function)), :prec(:$working-precision) = Num) {
@@ -46,57 +56,95 @@ class Math::NIntegrate::NumericalFunction {
         self.eval(@args, :$derivative-signs)
     }
 
-    #| Evaluate the numerical function at a given point
+    method !sample-issue(:@requested-point!, :@actual-point!, Str:D :$reason!, Exception :$cause) {
+        if @requested-point !eqv @actual-point {
+            return Math::NIntegrate::SampleIssue.new(
+                    point => @requested-point.Array,
+                    actual-point => @actual-point.Array,
+                    :$reason,
+                    :$cause);
+        }
+
+        return Math::NIntegrate::SampleIssue.new(
+                point => @requested-point.Array,
+                :$reason,
+                :$cause)
+            if $cause.defined;
+
+        Math::NIntegrate::SampleIssue.new(point => @requested-point.Array, :$reason)
+    }
+
+    method !evaluate-once(:@requested-point!, :@actual-point!) {
+        my $value = &!function(|@actual-point);
+
+        if $value ~~ Failure:D {
+            my $exception = $value.exception;
+            $value.Bool;
+
+            return self!sample-issue(
+                    :@requested-point,
+                    :@actual-point,
+                    reason => 'DivisionByZero',
+                    cause => $exception)
+                if $exception ~~ X::Numeric::DivideByZero;
+
+            $exception.throw;
+        }
+
+        return self!sample-issue(:@requested-point, :@actual-point, reason => 'NonNumeric')
+        unless $value ~~ Real:D;
+
+        return self!sample-issue(:@requested-point, :@actual-point, reason => 'ZeroDenominator')
+        if $value ~~ Rational && $value.denominator == 0;
+
+        return self!sample-issue(:@requested-point, :@actual-point, reason => 'NonFinite')
+        if $value ~~ Num && ($value.isNaN || $value == Inf || $value == -Inf);
+
+        $value
+    }
+
+    method !evaluate-at(:@requested-point!, :@actual-point!, Bool:D :$perturbed = False) {
+        @!last-argument-values = @requested-point;
+        @!last-actual-argument-values = @actual-point;
+        $!value = Nil;
+        $!evaluation-count++;
+        $!perturbed-evaluation-count++ if $perturbed;
+
+        my $result = self!evaluate-once(:@requested-point, :@actual-point);
+        if $result ~~ Math::NIntegrate::SampleIssue {
+            self!record-sample-issue($result);
+        } else {
+            $!value = $result;
+        }
+
+        $result
+    }
+
+    method !record-sample-issue(Math::NIntegrate::SampleIssue:D $issue) {
+        $!failed-evaluation-count++;
+        $!non-finite-count++ if $issue.reason eq 'NonFinite';
+
+        if @!failed-evaluation-points.elems < MAX_RECORDED_FAILED_POINTS {
+            @!failed-evaluation-points.push($issue.point.Array);
+        }
+    }
+
+    #| Evaluate the numerical function at a given point.
+    #| Returns a real number or a C<Math::NIntegrate::SampleIssue>.
     multi method eval(*@args, :$derivative-signs = Whatever) {
-        try {
-            $!value = &!function(|@args);
+        unless $derivative-signs ~~ Whatever ||
+                $derivative-signs ~~ Positional:D && $derivative-signs.elems == @args.elems {
+            X::Math::NIntegrate::InvalidArguments.new(
+                    reason => 'The named argument $derivative-signs is expected to be Whatever' ~
+                            ' or a positional value with one sign per positional argument.'
+            ).throw;
         }
 
-        # It seems it is a better to keep argument values with which the function failed to evaluate
-        @!last-argument-values = @args;
+        self!evaluate-at(requested-point => @args.Array, actual-point => @args.Array)
+    }
 
-        # When the Infinite or IMT variable transforms are used it can happen that the @args is at a singular point.
-        # Hence a very small step inside the integration region has to be taken.
-        # The code below requires the directions to be specified for each axis.
-        # I.e. instead of <<±>> to have <<->>, or <<+>>, or a full array of signs, like, [-1, 0, 0, 1, 0],
-        # (for an integral in the 5th dimension) that is multiplied with (2 * $MACHINE_EPSILON).
-
-        if $! {
-            with $derivative-signs {
-                fail 'INCORRECT_ARGUMENTS: The named argument $derivative-signs is expected to be Whatever' ~
-                        ' or an array of length that equals the positional arguments.'
-                unless $derivative-signs ~~ Positional:D && $derivative-signs.elems == @args.elems;
-
-                my @steps = |((2 * $MACHINE_EPSILON) <<*>> $derivative-signs);
-
-                try {
-                    $!value = &!function(|(@args <<+>> @steps));
-                }
-
-                if $! {
-                    warn "Cannot evaluate numerical function at { @args.raku }.";
-                    return Whatever
-                }
-            } else {
-                warn "Cannot evaluate numerical function at { @args.raku }.";
-                return Whatever
-            }
-        }
-
-        if $!value ~~ Inf | -Inf || $!value.isNaN {
-            # There should be counter how many times this warning was given.
-            note "$!value was obtained for the arugments {@args.raku}." if $!nan-count < 3;
-            $!nan-count++;
-            # This message can be printed multiple times if this object is cloned or
-            # similar Inf/NaN results are obtained by for other NumericalFunction objects
-            # (associated with regions or not.)
-            note "Suppressing further warnings for Inf, -Inf, and NaN results." if $!nan-count ≥ 3;
-
-            # Is this a good idea?
-            # It will avoid doing similar is-Inf / is-NaN checks, hence speed-up the computations.
-            # return Whatever
-        }
-
-        return $!value
+    #| Evaluate a recovery point while retaining the requested point in diagnostics.
+    method evaluate-perturbed(:@requested-point!, :@actual-point!) {
+        self!evaluate-at(:@requested-point, :@actual-point, :perturbed)
     }
 }

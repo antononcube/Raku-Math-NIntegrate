@@ -1,5 +1,6 @@
 use v6.d;
 
+use Math::NIntegrate::Exceptions;
 use Math::NIntegrate::Utilities;
 use Math::NIntegrate::NumericalFunction;
 use Math::NIntegrate::Processing::Grammar;
@@ -42,6 +43,10 @@ class Math::NIntegrate::Spec {
     # Normalization methods
     #======================================================
 
+    method !invalid-arguments(Str:D $reason) {
+        X::Math::NIntegrate::InvalidArguments.new(:$reason).throw;
+    }
+
     #------------------------------------------------------
     #| Validate partitioning spec
     method normalize-partitioning($partitioning is copy, UInt:D :dim(:$dimension)!) {
@@ -57,7 +62,8 @@ class Math::NIntegrate::Spec {
                 ($_ xx $dimension).flat(:hammer).head($dimension)
             }
             default {
-                die 'The value of $partitioning is expected to be a positive integer, a list of positive integers, or Whatever.'
+                self!invalid-arguments(
+                        'The value of $partitioning is expected to be a positive integer, a list of positive integers, or Whatever.')
             }
         }
     }
@@ -69,9 +75,10 @@ class Math::NIntegrate::Spec {
     multi method normalize-ranges(@ranges) {
         my $msg = 'A ranges list is expected to be a list of lists, each list having a string (variable name) as a first element';
 
-        die $msg unless @ranges.all ~~ (Array:D | List:D | Seq:D);
+        self!invalid-arguments($msg) unless @ranges.all ~~ (Array:D | List:D | Seq:D);
 
-        die $msg unless @ranges>>.head.all ~~ Str:D && ([&&] @ranges>>.elems <<≥>> 3);
+        self!invalid-arguments($msg)
+        unless @ranges>>.head.all ~~ Str:D && ([&&] @ranges>>.elems <<≥>> 3);
 
         my %res = @ranges.kv.map( -> $i, @r { @r.head => %(index => $i, var => @r.head, min => @r[1], max => @r.tail, inner-points => @r[2, 3 ... @r.elems - 2]) });
 
@@ -82,20 +89,26 @@ class Math::NIntegrate::Spec {
         my $msg1 = 'A ranges hashmap is expected to have string varible names as keys and hashmaps as values.';
         my $msg2 = 'Each value of a ranges hashmap is expected to have the keys: "min", "max", and "index".';
 
-        die $msg1 unless %ranges.keys.all ~~ Str:D;
-        die $msg1 unless %ranges.values.all ~~ Map:D;
+        self!invalid-arguments($msg1) unless %ranges.keys.all ~~ Str:D;
+        self!invalid-arguments($msg1) unless %ranges.values.all ~~ Map:D;
 
         # At some point no-index should be allowed and index => Whatever be handled.
         # The indexes can be concluded from integrand's arguments names and positions.
-        die $msg2 unless [&&] %ranges.map({ ($_.value.keys (&) <max min index>).elems == 3});
+        self!invalid-arguments($msg2)
+        unless [&&] %ranges.map({ ($_.value.keys (&) <max min index>).elems == 3});
 
         %ranges .= map({ $_.key => merge-hash($_.value, %(var => $_.key) ) });
 
         # Check range indexes are integers between 0 and %ranges.elems and unique
         my @indexes = %ranges.values.map({ $_<index> }).unique;
-        die 'All range indexes are expected to be integers.' unless @indexes.all ~~ Int:D;
-        die 'Range indexes are expected to be unique.' if @indexes.elems < %ranges.elems;
-        die 'Range indexes are expected to be between 0 and the ranges spec length.' unless @indexes.min == 0 && @indexes.max == %ranges.elems - 1;
+        self!invalid-arguments('All range indexes are expected to be integers.')
+        unless @indexes.all ~~ Int:D;
+
+        self!invalid-arguments('Range indexes are expected to be unique.')
+        if @indexes.elems < %ranges.elems;
+
+        self!invalid-arguments('Range indexes are expected to be between 0 and the ranges spec length.')
+        unless @indexes.min == 0 && @indexes.max == %ranges.elems - 1;
 
         return %ranges
     }
@@ -125,7 +138,7 @@ class Math::NIntegrate::Spec {
         }
 
         if $! {
-            die "Cannot parse method option.\n⎡$!⎦"
+            self!invalid-arguments("Cannot parse method option.\n⎡$!⎦")
         }
 
         return %method-spec
@@ -141,23 +154,23 @@ class Math::NIntegrate::Spec {
         %options<working-precision> = Num without %options<working-precision>;
 
         # Recursion options
-        die 'The value of max-recursion is expected to be a non-negative integer.'
+        self!invalid-arguments('The value of max-recursion is expected to be a non-negative integer.')
         unless %options<max-recursion> ~~ Int:D && %options<max-recursion> ≥ 0;
 
-        die 'The value of min-recursion is expected to be a non-negative integer.'
+        self!invalid-arguments('The value of min-recursion is expected to be a non-negative integer.')
         unless %options<min-recursion> ~~ Int:D && %options<min-recursion> ≥ 0;
 
-        die 'The value of min-recursion is expected to be less or equal to the value of max-recursion.'
+        self!invalid-arguments('The value of min-recursion is expected to be less or equal to the value of max-recursion.')
         unless %options<min-recursion> ≤ %options<max-recursion>;
 
         # Max points
-        die 'The value of max-points is expected to be a positive integer or Whatever.'
+        self!invalid-arguments('The value of max-points is expected to be a positive integer or Whatever.')
         unless %options<max-points> ~~ Int:D && %options<max-points> > 0 || %options<max-points>.isa(Whatever);
 
         # Singularity depth
         #%options<singularity-depth> = Whatever without %options<singularity-depth>;
 
-        die 'The value of singularity-depth is expected to be a non-negative integer, Inf, or Whatever.'
+        self!invalid-arguments('The value of singularity-depth is expected to be a non-negative integer, Inf, or Whatever.')
         unless %options<singularity-depth>.isa(Whatever)
                 || %options<singularity-depth> ~~ Int:D && %options<singularity-depth> ≥ 0
                 || %options<singularity-depth> ~~ Inf;
@@ -171,7 +184,7 @@ class Math::NIntegrate::Spec {
         # Precision goal
         my $msg-pg = 'The value of precision-goal is expected to be a positive number or Whatever.';
         if %options<precision-goal> ~~ Numeric:D {
-            die $msg-pg unless %options<precision-goal> > 0;
+            self!invalid-arguments($msg-pg) unless %options<precision-goal> > 0;
         } elsif %options<precision-goal>.isa(Whatever) {
             if %options<method><name>.contains('MonteCarlo') ||
                     (%options<method><method><name> && %options<method><method><name>.contains('MonteCarlo')) {
@@ -182,12 +195,12 @@ class Math::NIntegrate::Spec {
                     when FatRat { 20 }
                     when Rat { 6 }
                     default {
-                        die 'Cannot deduce the value of precision-goal.'
+                        self!invalid-arguments('Cannot deduce the value of precision-goal.')
                     }
                 }
             }
         } else {
-            die $msg-pg
+            self!invalid-arguments($msg-pg)
         }
 
         %options<relative-tolerance> = 10 ** -%options<precision-goal>;
@@ -195,10 +208,10 @@ class Math::NIntegrate::Spec {
         # Accuracy
         %options<accuracy-goal> = Inf if %options<accuracy-goal>.isa(Whatever);
 
-        die 'The value of working precision is expected to be Num, Rat, FatRat, or Whatever.'
+        self!invalid-arguments('The value of working precision is expected to be Num, Rat, FatRat, or Whatever.')
         unless %options<working-precision> ~~ (Num | Rat | FatRat);
 
-        die 'The value of accuracy-goal is expected to be a positive integer, Inf, or Whatever.'
+        self!invalid-arguments('The value of accuracy-goal is expected to be a positive integer, Inf, or Whatever.')
         unless %options<accuracy-goal> ~~ Int:D && %options<accuracy-goal> > 0 || %options<accuracy-goal> ~~ Inf;
 
         %options<absolute-tolerance> = 10 ** -%options<accuracy-goal>;
@@ -224,17 +237,19 @@ class Math::NIntegrate::Spec {
         # Options
         $options = %default-options if $options.isa(Whatever);
 
-        die 'The value of options is expected to be a hashmap or Whatever.' unless $options ~~ Map:D;
+        self!invalid-arguments('The value of options is expected to be a hashmap or Whatever.')
+        unless $options ~~ Map:D;
+
         %!options = self.normalize-options($options);
 
         # Numerical function object for integrand
         $!integrand = Math::NIntegrate::NumericalFunction.new(function => &func, working-precision => %!options<working-precision>);
 
         # Check argument names correspond to variable names in ranges
-        die 'None of the integrand arguments are found in the ranges spec.'
+        self!invalid-arguments('None of the integrand arguments are found in the ranges spec.')
         unless ($!integrand.argument-names (&) %ranges.keys).elems == 0;
 
-        die 'Not all integrand arguments are found in the ranges spec.'
+        self!invalid-arguments('Not all integrand arguments are found in the ranges spec.')
         unless ($!integrand.argument-names (&) %ranges.keys).elems < $!integrand.argument-names;
 
         self

@@ -1,0 +1,69 @@
+use v6.d;
+use Test;
+
+use Math::NIntegrate;
+use Math::NIntegrate::Exceptions;
+
+sub capture(&code) {
+    my ($result, $exception);
+    {
+        CATCH {
+            default { $exception = $_ }
+        }
+        $result = code();
+    }
+    ($result, $exception)
+}
+
+subtest 'invalid public arguments return a typed Failure' => {
+    my ($result, $exception) = capture({ nintegrate(42, ('x', 0, 1)) });
+
+    ok !$exception.defined, 'invalid public arguments do not throw';
+    if $exception.defined {
+        skip 'public Failure boundary requires step 9', 2;
+    } else {
+        isa-ok $result, Failure, 'invalid public arguments return a Failure';
+        if $result ~~ Failure:D {
+            $result.Bool;
+            isa-ok $result.exception, X::Math::NIntegrate::InvalidArguments,
+                    'Failure retains InvalidArguments';
+        } else {
+            skip 'Failure details require step 9', 1;
+        }
+    }
+};
+
+subtest 'unrecoverable evaluation returns a typed Failure' => {
+    my ($result, $exception) = capture({
+        nintegrate(-> $x { Inf }, ('x', 0, 1))
+    });
+
+    ok !$exception.defined, 'unrecoverable evaluation does not throw';
+    if $exception.defined {
+        skip 'public Failure boundary requires step 9', 2;
+    } else {
+        isa-ok $result, Failure, 'unrecoverable evaluation returns a Failure';
+        if $result ~~ Failure:D {
+            $result.Bool;
+            isa-ok $result.exception, X::Math::NIntegrate::Evaluation,
+                    'Failure retains Evaluation';
+        } else {
+            skip 'Failure details require step 9', 1;
+        }
+    }
+};
+
+say  capture({
+        nintegrate(-> $x { die 'unexpected integrand exception' }, ('x', 0, 1))
+    });
+    
+subtest 'unexpected integrand exceptions propagate' => {
+    my ($result, $exception) = capture({
+        nintegrate(-> $x { die 'unexpected integrand exception' }, ('x', 0, 1))
+    });
+
+    isa-ok $exception, X::AdHoc, 'unexpected integrand exception is rethrown';
+    ok !$result.defined, 'no integration result is returned';
+};
+
+done-testing;
