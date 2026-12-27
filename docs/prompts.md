@@ -163,3 +163,45 @@ Validation passed:
 - module syntax check;
 - `t/01-numerical-function.rakutest`;
 - compatibility run across all existing `.rakutest` files.
+
+---
+
+## Stepping back from singularity
+
+```text
+You changed NumericalFunction to not try to step back from the singularity using the derivative signs. How this can be fixed?
+```
+
+### Answer
+
+It should be restored as an explicit, narrowly scoped recovery policy—not by reinstating the old broad retry inside `NumericalFunction.eval`.
+
+The old behavior retried after any exception, including signature and programming errors. The correct shape is:
+
+```text
+evaluate requested point
+  ├─ number       → accept
+  └─ SampleIssue
+       ├─ transformed endpoint + valid derivative signs + recoverable reason
+       │    → evaluate one perturbed, interior point
+       └─ otherwise → propagate Evaluation
+```
+
+`Region.eval-integrand` is the appropriate immediate location because it knows whether an IMT transform produced the endpoint and computes `derivative-signs`. The retry should only apply there, only once, and only for classified sample issues such as `DivisionByZero`, `ZeroDenominator`, or `NonFinite`—never an `X::AdHoc`, type check, or other programming exception.
+
+The perturbation should also improve on the former fixed `2 * MACHINE_EPSILON` approach:
+
+- scale epsilon by coordinate magnitude and working precision;
+- apply each derivative sign toward the interior;
+- verify the point actually changed representably;
+- retain the original requested point and record the actual perturbed point;
+- increment `perturbed-evaluation-count`;
+- if retry still returns `SampleIssue`, throw `Evaluation`.
+
+A clean one-file-at-a-time sequence would be:
+
+1. Update `NumericalFunction.rakumod` with a neutral API for evaluating an explicit actual point while retaining a requested point and recording a perturbation.
+2. Update `Region.rakumod` to apply that API only for the existing IMT derivative-sign path.
+3. Add endpoint-recovery regression coverage in one test file.
+
+This preserves the policy distinction: `NumericalFunction` classifies outcomes; `Region` elects the endpoint-specific recovery.
