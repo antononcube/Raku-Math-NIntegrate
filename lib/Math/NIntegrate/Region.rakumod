@@ -412,6 +412,38 @@ class Math::NIntegrate::Region {
     # Evaluate integrand
     #--------------------------------------
 
+    method !imt-recovery-point(@point, @derivative-signs) {
+        # The working-precision option currently selects a numeric type rather
+        # than a decimal-digit precision. Use a smaller exact step for rational
+        # arithmetic and a machine-epsilon step for native floating point.
+        my $epsilon = do given $!numerical-function.working-precision {
+            when Num { 2 * $MACHINE_EPSILON }
+            when Rat | FatRat { 1 / 10 ** 12 }
+            default { 2 * $MACHINE_EPSILON }
+        };
+
+        @point.kv.map(-> $axis, $coordinate {
+            my $sign = @derivative-signs[$axis] // 0;
+            return $coordinate if is-zero($sign);
+
+            my $candidate = $coordinate + $sign * $epsilon * max($coordinate.abs, 1);
+
+            # Do not step outside constant region bounds.
+            # Functional bounds have already been accounted for by the variable transformer.
+            if @!min[$axis] ~~ Numeric:D && @!max[$axis] ~~ Numeric:D {
+                return $coordinate unless @!min[$axis] ≤ $candidate ≤ @!max[$axis];
+            }
+
+            $candidate == $coordinate ?? $coordinate !! $candidate
+        })
+    }
+
+    method !recoverable-imt-issue(Math::NIntegrate::SampleIssue:D $issue) {
+        $issue.reason eq 'DivisionByZero' ||
+                $issue.reason eq 'ZeroDenominator' ||
+                $issue.reason eq 'NonFinite'
+    }
+
     #| Evaluate integrand over transformed arguments and multiply by the Jacobian
     method eval-integrand(@point is copy) {
         my $jacobian = 1;
@@ -441,6 +473,19 @@ class Math::NIntegrate::Region {
         # A sample issue is an expected numerical outcome; programming exceptions
         # from the integrand intentionally propagate through this boundary.
         $value = $!numerical-function.eval(@point, :$derivative-signs);
+
+        # IMT records an interior direction for transformed endpoints. Retry a
+        # recognized numerical issue exactly once at a distinct interior point.
+        if $value ~~ Math::NIntegrate::SampleIssue &&
+                $derivative-signs ~~ Positional:D &&
+                self!recoverable-imt-issue($value) {
+            my @actual-point = self!imt-recovery-point(@point, $derivative-signs);
+            if @actual-point !eqv @point {
+                $value = $!numerical-function.evaluate-perturbed(
+                        requested-point => @point.Array,
+                        actual-point => @actual-point.Array);
+            }
+        }
 
         if $value ~~ Math::NIntegrate::SampleIssue {
             X::Math::NIntegrate::Evaluation.new(

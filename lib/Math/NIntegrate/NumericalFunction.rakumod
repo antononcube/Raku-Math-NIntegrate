@@ -11,6 +11,7 @@ class Math::NIntegrate::NumericalFunction {
     has @.argument-dimensions;
     has @.argument-names;
     has @.last-argument-values;
+    has @.last-actual-argument-values;
     has $.working-precision is rw;
     has $.monitor is rw;
     has $.value;
@@ -28,6 +29,7 @@ class Math::NIntegrate::NumericalFunction {
                     :$!monitor = Nil,
                     :$!value = Nil) {
         @!last-argument-values = Whatever xx @!argument-names;
+        @!last-actual-argument-values = Whatever xx @!argument-names;
     }
 
     multi method new(:f(:func(:&function)), :prec(:$working-precision) = Num) {
@@ -54,17 +56,25 @@ class Math::NIntegrate::NumericalFunction {
         self.eval(@args, :$derivative-signs)
     }
 
-    method !sample-issue(@point, Str:D :$reason!, Exception :$cause) {
+    method !sample-issue(:@requested-point!, :@actual-point!, Str:D :$reason!, Exception :$cause) {
+        if @requested-point !eqv @actual-point {
+            return Math::NIntegrate::SampleIssue.new(
+                    point => @requested-point.Array,
+                    actual-point => @actual-point.Array,
+                    :$reason,
+                    :$cause);
+        }
+
         return Math::NIntegrate::SampleIssue.new(
-                point => @point.Array,
+                point => @requested-point.Array,
                 :$reason,
                 :$cause)
             if $cause.defined;
 
-        Math::NIntegrate::SampleIssue.new(point => @point.Array, :$reason)
+        Math::NIntegrate::SampleIssue.new(point => @requested-point.Array, :$reason)
     }
 
-    method !evaluate-once(@point) {
+    method !evaluate-once(:@requested-point!, :@actual-point!) {
         my $value;
         my $issue;
 
@@ -74,7 +84,8 @@ class Math::NIntegrate::NumericalFunction {
             CATCH {
                 when X::Numeric::DivideByZero {
                     $issue = self!sample-issue(
-                            @point,
+                            :@requested-point,
+                            :@actual-point,
                             reason => 'DivisionByZero',
                             cause => $_);
                     .resume;
@@ -84,7 +95,7 @@ class Math::NIntegrate::NumericalFunction {
                 }
             }
 
-            $value = &!function(|@point);
+            $value = &!function(|@actual-point);
 
             if $value ~~ Failure:D {
                 $value.self;
@@ -94,16 +105,33 @@ class Math::NIntegrate::NumericalFunction {
 
         return $issue if $issue.defined;
 
-        return self!sample-issue(@point, reason => 'NonNumeric')
+        return self!sample-issue(:@requested-point, :@actual-point, reason => 'NonNumeric')
         unless $value ~~ Real:D;
 
-        return self!sample-issue(@point, reason => 'ZeroDenominator')
+        return self!sample-issue(:@requested-point, :@actual-point, reason => 'ZeroDenominator')
         if $value ~~ Rational && $value.denominator == 0;
 
-        return self!sample-issue(@point, reason => 'NonFinite')
+        return self!sample-issue(:@requested-point, :@actual-point, reason => 'NonFinite')
         if $value ~~ Num && ($value.isNaN || $value == Inf || $value == -Inf);
 
         $value
+    }
+
+    method !evaluate-at(:@requested-point!, :@actual-point!, Bool:D :$perturbed = False) {
+        @!last-argument-values = @requested-point;
+        @!last-actual-argument-values = @actual-point;
+        $!value = Nil;
+        $!evaluation-count++;
+        $!perturbed-evaluation-count++ if $perturbed;
+
+        my $result = self!evaluate-once(:@requested-point, :@actual-point);
+        if $result ~~ Math::NIntegrate::SampleIssue {
+            self!record-sample-issue($result);
+        } else {
+            $!value = $result;
+        }
+
+        $result
     }
 
     method !record-sample-issue(Math::NIntegrate::SampleIssue:D $issue) {
@@ -126,18 +154,11 @@ class Math::NIntegrate::NumericalFunction {
             ).throw;
         }
 
-        # Record the requested point, even when the evaluation cannot produce a value.
-        @!last-argument-values = @args;
-        $!value = Nil;
-        $!evaluation-count++;
+        self!evaluate-at(requested-point => @args.Array, actual-point => @args.Array)
+    }
 
-        my $result = self!evaluate-once(@args);
-        if $result ~~ Math::NIntegrate::SampleIssue {
-            self!record-sample-issue($result);
-        } else {
-            $!value = $result;
-        }
-
-        $result
+    #| Evaluate a recovery point while retaining the requested point in diagnostics.
+    method evaluate-perturbed(:@requested-point!, :@actual-point!) {
+        self!evaluate-at(:@requested-point, :@actual-point, :perturbed)
     }
 }
