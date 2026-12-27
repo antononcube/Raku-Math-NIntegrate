@@ -32,10 +32,11 @@ class Math::NIntegrate::VariableTransformer::AffineEnBloc
         my %bounds = self.get-transform-bounds(:$context);
 
         # Should all points be checked?
-        fail 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary' if @points.head.elems != %bounds<min>.elems;
+        X::Math::NIntegrate::Internal.new(reason => 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary').throw
+        if @points.head.elems != %bounds<min>.elems;
 
         if $functional-bounds || (%bounds.values.flat(:hammer).any ~~ Callable:D) {
-            die 'INCORRECT_ARGUMENTS: AffineEnBloc works only with constant ranges.'
+            X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: AffineEnBloc works only with constant ranges.').throw
         } else {
             # Affine transformation for all axes
             my %calc = Math::NIntegrate::Utilities::length-calc-md(%bounds<min>, %bounds<max>, :!mid-point, working-precision => self.working-precision);

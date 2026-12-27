@@ -78,7 +78,7 @@ class Math::NIntegrate::VariableTransformer::DoubleExponential
                 }
 
                 default {
-                    fail 'WRONG_TYPE: unknown variable transformer case'
+                    X::Math::NIntegrate::Internal.new(reason => 'WRONG_TYPE: unknown variable transformer case').throw
                 }
             }
         }
@@ -162,7 +162,7 @@ class Math::NIntegrate::VariableTransformer::DoubleExponential
         my %orig-bounds = self.get-original-bounds();
 
         if $functional-bounds || (%orig-bounds.values.flat(:hammer).any ~~ Callable:D) {
-            die 'For functional boundaries computations $axis is expected to be a non-negative integer within the integral dimensions.'
+            X::Math::NIntegrate::Internal.new(reason => 'For functional boundaries computations $axis is expected to be a non-negative integer within the integral dimensions.').throw
             unless $axis ~~ Int:D && 0 ≤ $axis < %orig-bounds<min>.elems;
 
             # Infinite transformation for a single axis

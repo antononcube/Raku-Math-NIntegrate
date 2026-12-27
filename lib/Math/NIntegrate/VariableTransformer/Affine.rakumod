@@ -21,7 +21,8 @@ class Math::NIntegrate::VariableTransformer::Affine
         # then the transform boundaries of the context object are used.
         my %bounds = self.get-transform-bounds(:$context);
 
-        fail 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary' if @point.elems != %bounds<min>.elems;
+        X::Math::NIntegrate::Internal.new(reason => 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary').throw
+        if @point.elems != %bounds<min>.elems;
 
         if $functional-bounds || (%bounds.values.flat(:hammer).any ~~ Callable:D) {
             die 'For functional boundaries computations $axis is expected to be a non-negative integer within the integral dimensions.'
@@ -58,7 +59,8 @@ class Math::NIntegrate::VariableTransformer::Affine
         my %bounds = self.get-transform-bounds(:$context);
 
         # Should all points be checked?
-        fail 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary' if @points.head.elems != %bounds<min>.elems;
+        X::Math::NIntegrate::Internal.new(reason => 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary').throw
+        if @points.head.elems != %bounds<min>.elems;
 
         if $functional-bounds || (%bounds.values.flat(:hammer).any ~~ Callable:D) {
             die 'INCORRECT_ARGUMENTS: Affine en bloc works only with constant ranges.'

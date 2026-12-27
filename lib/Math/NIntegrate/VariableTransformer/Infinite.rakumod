@@ -78,7 +78,7 @@ class Math::NIntegrate::VariableTransformer::Infinite
                 }
 
                 default {
-                    fail 'WRONG_TYPE: unknown variable transformer case'
+                    X::Math::NIntegrate::Internal.new(reason => 'WRONG_TYPE: unknown variable transformer case').throw
                 }
             }
         }
@@ -234,10 +234,11 @@ class Math::NIntegrate::VariableTransformer::Infinite
         my %orig-bounds = self.get-original-bounds();
 
         # Should all points be checked?
-        fail 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary' if @points.head.elems != %orig-bounds<min>.elems;
+        X::Math::NIntegrate::Internal.new(reason => 'DIMENSIONS_DO_NOT_MATCH: for point argument and boundary').throw
+        if @points.head.elems != %orig-bounds<min>.elems;
 
         if $functional-bounds || (%orig-bounds.values.flat(:hammer).any ~~ Callable:D) {
-            die 'INCORRECT_ARGUMENTS: Affine en bloc works only with constant ranges.'
+            X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: Affine en bloc works only with constant ranges.').throw
         } else {
             # Infinite range transformation for each axes separately
             my %res = points => ([] xx %orig-bounds<min>.elems).Array, jacobians => 1 xx @points.elems;

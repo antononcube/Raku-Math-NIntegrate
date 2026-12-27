@@ -30,7 +30,7 @@ class Math::NIntegrate::VariableTransformer::Reverse
         # Should there be a check that the original and transform boundaries are the same?
         # In general, those are ignored if there is a provided context in the method transform.
         if self.min-original-bounds ne self.min-transform-bounds || self.max-original-bounds ne self.max-transform-bounds {
-            fail 'INCORRECT_ARGUMENTS: the original and transform arguments are expected to be the same.'
+            X::Math::NIntegrate::Internal.new(reason => 'INCORRECT_ARGUMENTS: the original and transform arguments are expected to be the same.').throw
         }
     }
 
@@ -52,7 +52,7 @@ class Math::NIntegrate::VariableTransformer::Reverse
         my %bounds = self.get-transform-bounds(:$context);
 
         if $functional-bounds || (%bounds.values.flat(:hammer).any ~~ Callable:D) {
-            die 'For functional boundaries computations $axis is expected to be a non-negative integer within the integral dimensions.'
+            X::Math::NIntegrate::Internal.new(reason => 'For functional boundaries computations $axis is expected to be a non-negative integer within the integral dimensions.').throw
             unless $axis ~~ Int:D && 0 ≤ $axis < %bounds<min>.elems;
 
             # Reverse transformation for a single axis, with Callable boundaries evaluation first
